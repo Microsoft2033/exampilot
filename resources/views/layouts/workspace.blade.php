@@ -22,13 +22,13 @@
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}"><span aria-hidden="true">↗</span>Progress</a>
                 <a class="side-link {{ request()->route('section') === 'subscriptions' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'subscriptions') }}"><span aria-hidden="true">◇</span>Subscriptions</a>
             </nav>
-            <div class="sidebar-profile"><span class="profile-avatar">S</span><span><strong>Study space</strong><small>Guest learner</small></span></div>
+            <a class="sidebar-profile" href="{{ route('profile.edit') }}"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Student account</small></span></a>
         </aside>
         <div class="workspace-main">
             <header class="workspace-topbar">
                 <a class="mobile-brand" href="{{ route('dashboard') }}"><span class="brand-symbol" aria-hidden="true">↗</span> ExamPilot</a>
                 <div class="topbar-note">Your learning space</div>
-                <a class="topbar-home" href="{{ route('home') }}">About ExamPilot <span aria-hidden="true">↗</span></a>
+                <div class="topbar-actions"><a class="topbar-home" href="{{ route('home') }}">About ExamPilot</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="logout-button" type="submit">Sign out</button></form></div>
             </header>
             <main class="workspace-content">@yield('content')</main>
         </div>

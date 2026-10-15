@@ -14,7 +14,14 @@
         <nav class="shell nav" aria-label="Main navigation">
             <a class="brand" href="{{ route('home') }}"><span class="brand-mark" aria-hidden="true">E</span><span>ExamPilot</span></a>
             <div class="nav-links"><a href="#exams">Examinations</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
-            <a class="nav-action" href="{{ route('exams.index') }}">Explore exams</a>
+            <div class="nav-auth-actions">
+                @auth
+                    <a class="nav-action" href="{{ route('dashboard') }}">Go to dashboard</a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="nav-auth-link nav-signout" type="submit">Sign out</button></form>
+                @else
+                    <a class="nav-auth-link" href="{{ route('login') }}">Sign in</a><a class="nav-action" href="{{ route('register') }}">Create account</a>
+                @endauth
+            </div>
         </nav>
     </header>
     <main>

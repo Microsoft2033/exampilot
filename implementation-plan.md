@@ -168,6 +168,8 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 7. Phase 2 — Authentication, permissions, and account safety
 
+**Initial implementation decisions:** use email and password for student accounts; require email verification before workspace access; defer phone sign-in. Use the project's database-backed role and permission model for now. Add privileged-account MFA before production admin access is enabled.
+
 ### Tasks
 
 - [ ] Implement registration, login, logout, email verification, password reset, and profile management.

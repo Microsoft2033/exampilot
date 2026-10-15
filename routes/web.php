@@ -1,13 +1,52 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ExamCatalogueController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StudentWorkspaceController;
+use App\Http\Middleware\EnsureActiveAccount;
+use App\Models\User;
+use App\Support\AccountActivity;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
-Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
-Route::get('/workspace/{section}', [StudentWorkspaceController::class, 'section'])
-    ->whereIn('section', ['mock-exams', 'ai-tutor', 'study-resources', 'progress', 'subscriptions'])
-    ->name('workspace.section');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
+    Route::get('/register', [AuthController::class, 'showRegistration'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:registration')->name('register.store');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password-reset')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset')->name('password.update');
+});
+
+Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/email/verify', [AuthController::class, 'verificationNotice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request, AccountActivity $activity) {
+        if ($request->user()->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $request->fulfill();
+        $activity->audit($request, 'email.verified', $request->user(), User::class, $request->user()->id);
+
+        return redirect()->route('dashboard')->with('status', 'Your email has been verified.');
+    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
+        ->middleware('throttle:6,1')->name('verification.send');
+
+    Route::middleware('verified')->group(function (): void {
+        Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
+        Route::get('/workspace/{section}', [StudentWorkspaceController::class, 'section'])
+            ->whereIn('section', ['mock-exams', 'ai-tutor', 'study-resources', 'progress', 'subscriptions'])
+            ->name('workspace.section');
+        Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
+        Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+    });
+});
+
 Route::get('/exams', [ExamCatalogueController::class, 'index'])->name('exams.index');
 Route::get('/exams/{examBody:code}/{examCode}', [ExamCatalogueController::class, 'show'])->name('exams.show');

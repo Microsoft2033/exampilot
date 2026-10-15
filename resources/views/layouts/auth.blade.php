@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#082f68">
+    <title>@yield('title', 'Account') · ExamPilot</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <section class="auth-story">
+            <a class="auth-brand" href="{{ route('home') }}"><span class="brand-symbol" aria-hidden="true">↗</span> ExamPilot</a>
+            <div class="auth-story-copy"><span class="auth-kicker">Your next chapter starts here</span><h1>Study smarter.<br><span>Score higher.</span></h1><p>Build your confidence one subject, one question, and one study session at a time.</p><div class="auth-benefits"><span>✓ &nbsp;Exam preparation</span><span>✓ &nbsp;Focused practice</span><span>✓ &nbsp;Track your progress</span></div></div>
+            <div class="auth-illustration" aria-hidden="true"><span class="auth-orbit orbit-one"></span><span class="auth-orbit orbit-two"></span><span class="auth-pencil">✎</span><span class="auth-book-stack"><i></i><i></i><i></i></span><span class="auth-cap">◆</span></div>
+            <p class="auth-story-footer">Independent learning support for Nigerian students.</p>
+        </section>
+        <section class="auth-form-side">
+            <div class="auth-form-wrap">@yield('content')</div>
+            <a class="auth-back" href="{{ route('home') }}">← Back to ExamPilot</a>
+        </section>
+    </main>
+</body>
+</html>

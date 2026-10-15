@@ -52,7 +52,7 @@ This document describes the proposed technical architecture for ExamPilot, an AI
 | Interactive UI | Alpine.js for focused interactions |
 | Styling | Tailwind CSS |
 | Database | MySQL with InnoDB |
-| Authentication | Laravel-supported authentication with verified identity flows |
+| Authentication | Laravel-supported email authentication; require verified email for student workspace access |
 | Authorisation | Policies, gates, and role/permission checks |
 | API | Versioned JSON API for PWA sync and integrations where needed |
 | Examination content API | ALOC API, called only by Laravel server-side adapters |
