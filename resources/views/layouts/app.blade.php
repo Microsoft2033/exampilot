@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#102a43">
     <title>@yield('title', 'ExamPilot') · ExamPilot</title>
     <meta name="description" content="Explore ExamPilot's examination catalogue and prepare with confidence.">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>

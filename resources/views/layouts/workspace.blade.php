@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#082f68">
     <title>@yield('title', 'Student space') · ExamPilot</title>
     <meta name="description" content="Explore ExamPilot's examination catalogue and prepare with confidence.">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="workspace-body">
     <div class="workspace-shell">
         <aside class="sidebar" aria-label="Student navigation">
-            <a class="workspace-brand" href="{{ route('dashboard') }}"><span class="brand-symbol" aria-hidden="true">↗</span><span>ExamPilot</span></a>
+            <a class="workspace-brand" href="{{ route('dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
             <nav class="side-nav">
                 <a class="side-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                 <a class="side-link {{ request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('exams.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
@@ -26,7 +26,7 @@
         </aside>
         <div class="workspace-main">
             <header class="workspace-topbar">
-                <a class="mobile-brand" href="{{ route('dashboard') }}"><span class="brand-symbol" aria-hidden="true">↗</span> ExamPilot</a>
+                <a class="mobile-brand" href="{{ route('dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
                 <div class="topbar-note">Your learning space</div>
                 <div class="topbar-actions"><a class="topbar-home" href="{{ route('home') }}">About ExamPilot</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="logout-button" type="submit">Sign out</button></form></div>
             </header>

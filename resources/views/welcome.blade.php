@@ -4,15 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#102a43">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
-    <title>ExamPilot — Prepare with purpose</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
+    <title>ExamPilot — Study smarter. Score higher.</title>
     <meta name="description" content="A clearer, more confident way to prepare for your next examination.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
     <header class="topbar">
         <nav class="shell nav" aria-label="Main navigation">
-            <a class="brand" href="{{ route('home') }}"><span class="brand-mark" aria-hidden="true">E</span><span>ExamPilot</span></a>
+            <a class="brand" href="{{ route('home') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
             <div class="nav-links"><a href="#exams">Examinations</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
             <div class="nav-auth-actions">
                 @auth
@@ -29,7 +29,7 @@
             <div class="shell hero-grid">
                 <div>
                     <div class="eyebrow">A better way to get ready</div>
-                    <h1>Prepare with purpose. <span>Learn with confidence.</span></h1>
+                    <h1>Study smarter. <span>Score higher.</span></h1>
                     <p class="hero-copy">Practise exam questions, understand your answers, and see what to study next — all in one calm, focused place.</p>
                     <div class="hero-cta"><a class="button" href="{{ route('exams.index') }}">Explore examinations <span aria-hidden="true">&nbsp;→</span></a><a class="button secondary" href="#how-it-works">How ExamPilot works</a></div>
                     <p class="trust-note">Built for Nigerian learners. Designed for learning that lasts.</p>
