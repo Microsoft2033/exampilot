@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExamCatalogueController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\StudentWorkspaceController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
@@ -9,7 +10,7 @@ use App\Support\AccountActivity;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', LandingController::class)->name('home');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
