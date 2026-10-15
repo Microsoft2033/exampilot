@@ -6,7 +6,6 @@
     <span class="eyebrow">Get started</span>
     <h2 class="auth-title">Create your account</h2>
     <p class="auth-subtitle">Set up your student learning space.</p>
-    @if ($errors->any())<div class="auth-error-summary" role="alert">Please check the highlighted details and try again.</div>@endif
     <form class="auth-form" method="POST" action="{{ route('register.store') }}">
         @csrf
         <label for="name">Full name</label>

@@ -40,5 +40,6 @@
         <a href="{{ route('workspace.section', 'progress') }}"><span>↗</span>Progress</a>
         <a href="{{ route('workspace.section', 'study-resources') }}"><span>☰</span>More</a>
     </nav>
+    @include('components.feedback-popup')
 </body>
 </html>

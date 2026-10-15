@@ -5,7 +5,6 @@
 @section('content')
     <div class="page-heading"><div><span class="eyebrow">Your account</span><h1>Profile</h1><p>Manage the details used for your ExamPilot account.</p></div></div>
     <section class="panel profile-panel">
-        @if (session('status'))<div class="auth-notice" role="status">{{ session('status') }}</div>@endif
         <form class="auth-form" method="POST" action="{{ route('profile.update') }}">
             @csrf
             @method('PUT')

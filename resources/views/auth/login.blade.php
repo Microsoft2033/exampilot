@@ -6,8 +6,6 @@
     <span class="eyebrow">Welcome back</span>
     <h2 class="auth-title">Sign in to your account</h2>
     <p class="auth-subtitle">Continue your learning journey.</p>
-    @if (session('status'))<div class="auth-notice" role="status">{{ session('status') }}</div>@endif
-    @if ($errors->any())<div class="auth-error-summary" role="alert">Please check the highlighted details and try again.</div>@endif
     <form class="auth-form" method="POST" action="{{ route('login.store') }}">
         @csrf
         <label for="email">Email address</label>

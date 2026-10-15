@@ -21,5 +21,6 @@
             <a class="auth-back" href="{{ route('home') }}">← Back to ExamPilot</a>
         </section>
     </main>
+    @include('components.feedback-popup')
 </body>
 </html>

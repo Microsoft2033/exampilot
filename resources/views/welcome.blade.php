@@ -60,5 +60,6 @@
         </section>
     </main>
     <footer class="footer" id="about"><div class="shell footer-inner"><span>© {{ date('Y') }} ExamPilot · Prepare smarter. Understand more.</span><span>Question content will be published only after review and rights checks.</span></div></footer>
+    @include('components.feedback-popup')
 </body>
 </html>

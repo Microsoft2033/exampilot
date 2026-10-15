@@ -6,7 +6,6 @@
     <span class="eyebrow">Account recovery</span>
     <h2 class="auth-title">Choose a new password</h2>
     <p class="auth-subtitle">Use at least 12 characters for your new password.</p>
-    @if ($errors->any())<div class="auth-error-summary" role="alert">The reset link may have expired. Check your details and try again.</div>@endif
     <form class="auth-form" method="POST" action="{{ route('password.update') }}">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">

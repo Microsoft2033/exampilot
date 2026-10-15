@@ -36,6 +36,15 @@ class AuthController
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', PasswordRule::min(12)],
+        ], [
+            'name.required' => 'Tell us your name to create your study space.',
+            'name.max' => 'Your name must be 120 characters or fewer.',
+            'email.required' => 'Enter your email address to continue.',
+            'email.email' => 'That email address does not look right. Check it and try again.',
+            'email.unique' => 'An account already uses that email. Sign in or reset your password instead.',
+            'password.required' => 'Create a password for your account.',
+            'password.confirmed' => 'Those passwords do not match. Enter them again.',
+            'password.min' => 'Use at least 12 characters for a stronger password.',
         ]);
 
         $user = DB::transaction(function () use ($validated, $request, $activity): User {
@@ -71,6 +80,10 @@ class AuthController
         $credentials = $request->validate([
             'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Enter the email you used to create your account.',
+            'email.email' => 'That email address does not look right. Check it and try again.',
+            'password.required' => 'Enter your password to sign in.',
         ]);
 
         if (! Auth::attempt($credentials + ['status' => 'active'], $request->boolean('remember'))) {
@@ -108,7 +121,10 @@ class AuthController
     public function sendResetLink(Request $request): RedirectResponse
     {
         $this->normalizeEmail($request);
-        $validated = $request->validate(['email' => ['required', 'email:rfc', 'max:255']]);
+        $validated = $request->validate(['email' => ['required', 'email:rfc', 'max:255']], [
+            'email.required' => 'Enter your account email and we’ll send reset instructions if it matches.',
+            'email.email' => 'That email address does not look right. Check it and try again.',
+        ]);
         Password::sendResetLink($validated);
 
         return back()->with('status', 'If an account matches that email, a password reset link will be sent.');
@@ -125,6 +141,12 @@ class AuthController
             'token' => ['required', 'string'],
             'email' => ['required', 'email:rfc', 'max:255'],
             'password' => ['required', 'confirmed', PasswordRule::min(12)],
+        ], [
+            'email.required' => 'Enter the email connected to your reset link.',
+            'email.email' => 'That email address does not look right. Check it and try again.',
+            'password.required' => 'Choose a new password to continue.',
+            'password.confirmed' => 'Those passwords do not match. Enter them again.',
+            'password.min' => 'Use at least 12 characters for a stronger password.',
         ]);
         $validated['email'] = Str::lower(trim($validated['email']));
 
@@ -157,7 +179,10 @@ class AuthController
 
     public function updateProfile(Request $request, AccountActivity $activity): RedirectResponse
     {
-        $validated = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $validated = $request->validate(['name' => ['required', 'string', 'max:120']], [
+            'name.required' => 'Your name can’t be empty.',
+            'name.max' => 'Your name must be 120 characters or fewer.',
+        ]);
         $user = $request->user();
         $user->forceFill(['name' => trim($validated['name'])])->save();
         $activity->audit($request, 'profile.updated', $user, User::class, $user->id);

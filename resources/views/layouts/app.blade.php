@@ -19,5 +19,6 @@
     </header>
     <main>@yield('content')</main>
     <footer class="footer"><div class="shell footer-inner"><span>© {{ date('Y') }} ExamPilot · Prepare smarter. Understand more.</span><span>Independent study support. No examination body endorsement is implied.</span></div></footer>
+    @include('components.feedback-popup')
 </body>
 </html>
