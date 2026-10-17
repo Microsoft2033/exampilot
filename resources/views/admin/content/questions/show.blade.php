@@ -1,0 +1,41 @@
+@extends('layouts.workspace')
+
+@section('title', 'Review question')
+
+@section('content')
+    <div class="page-heading admin-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><span class="eyebrow">{{ $question->examSubject->exam->examBody->code }} {{ $question->examSubject->exam->code }} · {{ $question->examSubject->subject->name }}</span><h1>Question review</h1><p>{{ $question->question_number ? 'Question '.$question->question_number.' · ' : '' }}{{ $question->examYear?->year ?? 'Original practice' }}</p></div><span class="content-status content-status-{{ $question->status }}">{{ str_replace('_', ' ', ucfirst($question->status)) }}</span></div>
+
+    <div class="admin-review-grid">
+        <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Question content</h2><p>Version {{ $question->currentVersion?->version_number }}</p></div></div><div class="admin-question-stem">{{ $question->currentVersion?->stem }}</div>
+            @if ($question->currentVersion)
+                <ol class="admin-options" type="A">@foreach ($question->currentVersion->options as $option)<li><span>{{ $option->option_key }}</span>{{ $option->option_text }}</li>@endforeach</ol>
+                <div class="admin-review-meta"><span>Source<strong>{{ $question->currentVersion->source?->name ?? 'Missing' }}</strong></span><span>Rights<strong>{{ $question->currentVersion->source?->rights_status ? str_replace('_', ' ', ucfirst($question->currentVersion->source->rights_status)) : 'Unknown' }}</strong></span></div>
+            @endif
+        </section>
+        <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Answer key</h2><p>Visible to authorized content staff only.</p></div></div>
+            @forelse ($question->currentVersion?->answerKeys ?? [] as $answerKey)
+                <div class="admin-answer-key"><strong>{{ strtoupper($answerKey->answer_payload['option'] ?? 'Unspecified') }}</strong><span class="content-status content-status-{{ $answerKey->verification_status }}">{{ str_replace('_', ' ', ucfirst($answerKey->verification_status)) }}</span></div>
+                @if ($answerKey->verification_status !== 'verified' && $question->status === 'in_review')
+                    @can('content.questions.review')<form method="POST" action="{{ route('admin.content.questions.answers.verify', [$question, $answerKey]) }}" class="admin-inline-form">@csrf<button class="admin-outline-button" type="submit">Verify answer</button></form>@endcan
+                @endif
+            @empty
+                <p class="admin-empty">No answer key is attached to this version.</p>
+            @endforelse
+            @if ($question->currentVersion?->source)
+                <div class="admin-rights-check"><strong>Allowed uses</strong><span>{{ implode(', ', $question->currentVersion->source->permitted_uses ?? []) ?: 'None recorded' }}</span><a href="{{ route('admin.content.sources.index') }}">Review source rights →</a></div>
+            @endif
+        </section>
+    </div>
+
+    <section class="panel admin-review-actions"><div><h2>Workflow</h2><p>Draft → editorial review → verified answer and rights → published.</p></div><div class="admin-heading-actions">
+        @if ($question->status === 'draft')
+            @can('content.questions.manage')<form method="POST" action="{{ route('admin.content.questions.submit-review', $question) }}">@csrf<button class="primary-button" type="submit">Submit for review</button></form>@endcan
+        @elseif ($question->status === 'in_review')
+            @can('content.questions.review')<form method="POST" action="{{ route('admin.content.questions.publish', $question) }}">@csrf<button class="primary-button" type="submit">Publish question</button></form>@endcan
+        @endif
+    </div></section>
+
+    @if ($question->reviews->isNotEmpty())
+        <section class="panel admin-history"><div class="panel-heading"><div><h2>Review history</h2><p>Recorded content decisions.</p></div></div>@foreach ($question->reviews->sortByDesc('reviewed_at') as $review)<div class="admin-history-row"><strong>{{ ucfirst($review->review_type) }} · {{ str_replace('_', ' ', ucfirst($review->decision)) }}</strong><span>{{ $review->reviewer->name }} · {{ $review->reviewed_at->format('M j, Y H:i') }}</span></div>@endforeach</section>
+    @endif
+@endsection

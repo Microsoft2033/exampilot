@@ -21,6 +21,9 @@
                 <a class="side-link {{ request()->route('section') === 'study-resources' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">▧</span>Study Resources</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}"><span aria-hidden="true">↗</span>Progress</a>
                 <a class="side-link {{ request()->route('section') === 'subscriptions' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'subscriptions') }}"><span aria-hidden="true">◇</span>Subscriptions</a>
+                @can('content.questions.access')
+                    <a class="side-link {{ request()->routeIs('admin.content.*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.index') }}"><span aria-hidden="true">✎</span>Content admin</a>
+                @endcan
             </nav>
             <a class="sidebar-profile" href="{{ route('profile.edit') }}"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Student account</small></span></a>
         </aside>

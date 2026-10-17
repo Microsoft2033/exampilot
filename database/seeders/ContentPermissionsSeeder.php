@@ -1,0 +1,46 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Database\Seeder;
+
+class ContentPermissionsSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $permissions = collect([
+            'content.sources.manage' => 'Manage content source records',
+            'content.sources.review' => 'Review and approve content rights',
+            'content.questions.manage' => 'Create and submit question drafts',
+            'content.questions.review' => 'Verify answers and publish questions',
+        ])->mapWithKeys(fn (string $label, string $key): array => [
+            $key => Permission::query()->updateOrCreate(['key' => $key], ['label' => $label]),
+        ]);
+
+        $editor = Role::query()->updateOrCreate(
+            ['name' => 'content_editor'],
+            ['label' => 'Content editor', 'is_system' => true],
+        );
+        $editor->permissions()->syncWithoutDetaching($permissions->only([
+            'content.sources.manage',
+            'content.questions.manage',
+        ])->pluck('id'));
+
+        $reviewer = Role::query()->updateOrCreate(
+            ['name' => 'content_reviewer'],
+            ['label' => 'Content reviewer', 'is_system' => true],
+        );
+        $reviewer->permissions()->syncWithoutDetaching($permissions->only([
+            'content.sources.review',
+            'content.questions.review',
+        ])->pluck('id'));
+
+        $administrator = Role::query()->updateOrCreate(
+            ['name' => 'administrator'],
+            ['label' => 'Administrator', 'is_system' => true],
+        );
+        $administrator->permissions()->syncWithoutDetaching($permissions->pluck('id'));
+    }
+}

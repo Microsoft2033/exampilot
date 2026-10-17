@@ -36,7 +36,7 @@ final class QuestionContentService
         $normalizedOptions = [];
         foreach ($options as $key => $value) {
             $optionKey = Str::upper(trim($key));
-            if ($optionKey === '' || trim($value) === '' || isset($normalizedOptions[$optionKey])) {
+            if (! preg_match('/^[A-H]$/', $optionKey) || trim($value) === '' || isset($normalizedOptions[$optionKey])) {
                 throw new InvalidArgumentException('Question options must have unique labels and non-empty text.');
             }
             $normalizedOptions[$optionKey] = trim($value);

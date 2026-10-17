@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\ContentSource;
+use App\Models\ExamSubject;
+use App\Models\ExamYear;
+use App\Models\Question;
+use App\Models\QuestionAnswerKey;
+use App\Services\Questions\QuestionContentService;
+use App\Support\AccountActivity;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use RuntimeException;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class QuestionController
+{
+    public function index(Request $request): View
+    {
+        $status = $request->query('status');
+        $questions = Question::query()
+            ->with(['examSubject.exam.examBody', 'examSubject.subject', 'currentVersion.source'])
+            ->when(in_array($status, ['draft', 'in_review', 'published', 'retired', 'blocked'], true), fn ($query) => $query->where('status', $status))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.content.questions.index', compact('questions', 'status'));
+    }
+
+    public function create(): View
+    {
+        $examSubjects = ExamSubject::query()->where('status', 'active')
+            ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
+            ->with(['exam.examBody', 'subject'])
+            ->get()
+            ->sortBy(fn (ExamSubject $item) => $item->exam->examBody->code.' '.$item->exam->code.' '.$item->subject->name);
+        $sources = ContentSource::query()->orderBy('name')->get();
+        $years = ExamYear::query()->orderByDesc('year')->get();
+
+        return view('admin.content.questions.create', compact('examSubjects', 'sources', 'years'));
+    }
+
+    public function store(Request $request, QuestionContentService $content): RedirectResponse
+    {
+        $data = $request->validate([
+            'exam_subject_id' => ['required', 'integer', 'exists:exam_subjects,id'],
+            'exam_year_id' => ['nullable', 'integer', 'exists:exam_years,id'],
+            'source_id' => ['required', 'integer', 'exists:content_sources,id'],
+            'paper_code' => ['nullable', 'string', 'max:80'],
+            'question_number' => ['nullable', 'string', 'max:40'],
+            'difficulty' => ['nullable', Rule::in(['easy', 'medium', 'hard'])],
+            'marks' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
+            'stem' => ['required', 'string', 'max:20000'],
+            'options' => ['required', 'array', 'min:2', 'max:8'],
+            'options.*' => ['required', 'string', 'max:5000'],
+            'correct_option' => ['required', 'string', 'max:12'],
+        ]);
+
+        $examSubject = ExamSubject::query()->whereKey($data['exam_subject_id'])
+            ->where('status', 'active')
+            ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
+            ->firstOrFail();
+        $source = ContentSource::query()->findOrFail($data['source_id']);
+
+        try {
+            $question = $content->createDraft(
+            $examSubject,
+            $source,
+            $request->user(),
+            $data,
+            $data['stem'],
+            $data['options'],
+            $data['correct_option'],
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return back()->withErrors(['options' => $exception->getMessage()])->withInput();
+        }
+
+        app(AccountActivity::class)->audit($request, 'question.draft_created', $request->user(), Question::class, $question->id, [
+            'question_type' => $question->question_type,
+            'source_id' => $source->id,
+        ]);
+
+        return redirect()->route('admin.content.questions.show', $question)->with('success', 'Question draft created. Its answer key is unverified until a reviewer checks it.');
+    }
+
+    public function show(Question $question): View
+    {
+        $question->load([
+            'examSubject.exam.examBody', 'examSubject.subject', 'examYear',
+            'currentVersion.source', 'currentVersion.options', 'currentVersion.answerKeys.source',
+            'reviews.reviewer',
+        ]);
+
+        return view('admin.content.questions.show', compact('question'));
+    }
+
+    public function submitForReview(Request $request, Question $question, QuestionContentService $content): RedirectResponse
+    {
+        try {
+            $content->submitForReview($question);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['workflow' => $exception->getMessage()]);
+        }
+        app(AccountActivity::class)->audit($request, 'question.submitted_for_review', $request->user(), Question::class, $question->id);
+
+        return back()->with('success', 'Question submitted for review.');
+    }
+
+    public function verifyAnswer(Request $request, Question $question, QuestionAnswerKey $answerKey, QuestionContentService $content): RedirectResponse
+    {
+        abort_unless((int) $question->current_version_id === (int) $answerKey->question_version_id && $question->status === 'in_review', 404);
+
+        try {
+            $content->verifyAnswerKey($answerKey, $request->user());
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['answer' => $exception->getMessage()]);
+        }
+        app(AccountActivity::class)->audit($request, 'question.answer_verified', $request->user(), Question::class, $question->id, [
+            'answer_key_id' => $answerKey->id,
+            'version_id' => $answerKey->question_version_id,
+        ]);
+
+        return back()->with('success', 'Answer key verified.');
+    }
+
+    public function publish(Request $request, Question $question, QuestionContentService $content): RedirectResponse
+    {
+        try {
+            $published = $content->publish($question, $request->user());
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['publication' => $exception->getMessage()]);
+        }
+        app(AccountActivity::class)->audit($request, 'question.published', $request->user(), Question::class, $published->id, [
+            'version_id' => $published->current_version_id,
+        ]);
+
+        return back()->with('success', 'Question published.');
+    }
+}

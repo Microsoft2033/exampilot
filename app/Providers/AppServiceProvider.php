@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use App\Contracts\PastQuestionProvider;
+use App\Models\User;
 use App\Providers\PastQuestions\AlocAdapter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -19,6 +21,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review'] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->hasPermission($ability));
+        }
+        Gate::define('content.sources.access', fn (User $user): bool =>
+            $user->hasPermission('content.sources.manage') || $user->hasPermission('content.sources.review'));
+        Gate::define('content.questions.access', fn (User $user): bool =>
+            $user->hasPermission('content.questions.manage') || $user->hasPermission('content.questions.review'));
+
         RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');
             $emailKey = is_string($email) ? Str::lower(trim($email)) : '';

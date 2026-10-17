@@ -8,6 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(ContentPermissionsSeeder::class);
         $this->call(JambUtmeCatalogSeeder::class);
     }
 }

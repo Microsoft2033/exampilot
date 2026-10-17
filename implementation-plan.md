@@ -666,6 +666,8 @@ Use foreign keys and unique constraints for critical integrity rules. Avoid impl
 
 ## 21. API and UI implementation order
 
+**Current implementation note:** the M3 content operations slice now includes role-gated source intake and rights review, private question drafts, answer verification, rights-checked publication, and audit events. The next M3 step is a student-facing question search and practice session, backed by the question bank; external question-bank data must remain out of the product until its rights are confirmed.
+
 ### First-party web routes
 
 Build server-rendered Blade pages for:
