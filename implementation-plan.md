@@ -203,7 +203,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 8. Phase 3 — Examination catalogue and question bank
 
-**Implementation progress:** The current release has catalogue tables and question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, reports, and review history. The content workflow supports private drafts, topic tagging, independent answer and explanation review, rights-checked publication, and triage/resolution of student reports. Student search and practice support rights-cleared questions, saved attempts, server-side scoring, results, history, and progress summaries. Editing/publishing corrected revisions and broader automated coverage remain outstanding. ALOC questions are not mirrored into these tables by this work.
+**Implementation progress:** The current release has catalogue tables and question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, reports, and review history. The content workflow supports private drafts, topic tagging, independent answer and explanation review, rights-checked publication, triage/resolution of student reports, and creation of corrected immutable revisions. A correction becomes the current version under review, resets answer/explanation verification, records a reason, preserves older versions for existing sessions, and must be independently reviewed before publication. Student search and practice support rights-cleared questions, saved attempts, server-side scoring, results, history, and progress summaries. Remaining work includes rejected-revision rollback, session cleanup, and broader automated coverage. ALOC questions are not mirrored into these tables by this work.
 
 ### Tasks
 
@@ -215,7 +215,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Provide a reliable admin workflow for adding and reviewing questions. Defer bulk import tooling and large-scale editorial operations to Batch 17 unless the MVP content volume requires them.
 - [ ] Keep answer keys and review notes protected from unauthorized access.
 - [ ] Store source/provenance and rights status for each content item or clearly defined content batch.
-- [ ] Add correction/reporting workflow for potentially incorrect questions or answers.
+- [x] Add correction/reporting workflow for potentially incorrect questions or answers, including immutable corrected versions and independent review.
 - [ ] Build search and filtering by exam, year, subject, topic, and question type.
 - [ ] Add pagination, query limits, and scraping-abuse controls.
 - [ ] Create seed content only for local development; do not invent official past questions or answers.

@@ -82,6 +82,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             Route::middleware('can:content.questions.manage')->group(function (): void {
                 Route::post('/questions', [AdminQuestionController::class, 'store'])->name('questions.store');
                 Route::post('/questions/{question}/submit-review', [AdminQuestionController::class, 'submitForReview'])->name('questions.submit-review');
+                Route::get('/questions/{question}/revise', [AdminQuestionController::class, 'editRevision'])->name('questions.revise');
+                Route::post('/questions/{question}/revisions', [AdminQuestionController::class, 'storeRevision'])->name('questions.revisions.store');
             });
             Route::post('/questions/{question}/answers/{answerKey}/verify', [AdminQuestionController::class, 'verifyAnswer'])
                 ->middleware('can:content.questions.review')->name('questions.answers.verify');

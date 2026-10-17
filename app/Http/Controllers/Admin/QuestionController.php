@@ -106,10 +106,56 @@ class QuestionController
         $question->load([
             'examSubject.exam.examBody', 'examSubject.subject', 'examYear',
             'currentVersion.source', 'currentVersion.options', 'currentVersion.answerKeys.source', 'currentVersion.explanations.source', 'currentVersion.explanations.author', 'currentVersion.explanations.reviewer',
-            'reviews.reviewer', 'topics',
+            'reviews.reviewer', 'topics', 'versions.source', 'versions.options', 'versions.answerKeys', 'versions.explanations',
         ]);
 
         return view('admin.content.questions.show', compact('question'));
+    }
+
+    public function editRevision(Question $question): View
+    {
+        abort_unless(in_array($question->status, ['published', 'blocked', 'retired'], true), 404);
+        $question->load('currentVersion.options', 'currentVersion.answerKeys', 'currentVersion.explanations');
+        $sources = ContentSource::query()->orderBy('name')->get();
+
+        return view('admin.content.questions.revise', compact('question', 'sources'));
+    }
+
+    public function storeRevision(Request $request, Question $question, QuestionContentService $content): RedirectResponse
+    {
+        $data = $request->validate([
+            'source_id' => ['required', 'integer', 'exists:content_sources,id'],
+            'stem' => ['required', 'string', 'max:20000'],
+            'change_summary' => ['required', 'string', 'max:2000'],
+            'explanation' => ['nullable', 'string', 'max:10000'],
+            'options' => ['required', 'array', 'min:2', 'max:8'],
+            'options.*' => ['nullable', 'string', 'max:5000'],
+            'correct_option' => ['required', 'string', 'max:12'],
+        ]);
+        $source = ContentSource::query()->findOrFail($data['source_id']);
+
+        try {
+            $version = $content->createRevision(
+                $question,
+                $source,
+                $request->user(),
+                $data['stem'],
+                $data['options'],
+                $data['correct_option'],
+                $data['change_summary'],
+                $data['explanation'] ?? null,
+            );
+        } catch (\InvalidArgumentException|RuntimeException $exception) {
+            return back()->withErrors(['revision' => $exception->getMessage()])->withInput();
+        }
+
+        app(AccountActivity::class)->audit($request, 'question.revision_created', $request->user(), Question::class, $question->id, [
+            'version_id' => $version->id,
+            'version_number' => $version->version_number,
+            'source_id' => $source->id,
+        ]);
+
+        return redirect()->route('admin.content.questions.show', $question)->with('success', 'Correction revision submitted for independent review.');
     }
 
     public function submitForReview(Request $request, Question $question, QuestionContentService $content): RedirectResponse

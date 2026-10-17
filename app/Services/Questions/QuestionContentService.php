@@ -8,6 +8,7 @@ use App\Models\Question;
 use App\Models\QuestionAnswerKey;
 use App\Models\QuestionExplanation;
 use App\Models\QuestionReview;
+use App\Models\QuestionOption;
 use App\Models\QuestionVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,105 @@ use RuntimeException;
 
 final class QuestionContentService
 {
+    /** Create a new immutable draft version and move the logical question into review. */
+    public function createRevision(
+        Question $question,
+        ContentSource $source,
+        User $author,
+        string $stem,
+        array $options,
+        string $correctOption,
+        string $changeSummary,
+        ?string $explanation = null,
+    ): QuestionVersion {
+        if (trim($stem) === '' || trim($changeSummary) === '' || count($options) < 2) {
+            throw new InvalidArgumentException('Question text, a change summary, and at least two options are required.');
+        }
+
+        $normalizedOptions = [];
+        foreach ($options as $key => $value) {
+            $optionKey = Str::upper(trim((string) $key));
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                continue;
+            }
+            if (! preg_match('/^[A-H]$/', $optionKey) || ! is_string($value) || isset($normalizedOptions[$optionKey])) {
+                throw new InvalidArgumentException('Question options must have unique labels and non-empty text.');
+            }
+            $normalizedOptions[$optionKey] = trim($value);
+        }
+        if (count($normalizedOptions) < 2) {
+            throw new InvalidArgumentException('At least two non-empty options are required.');
+        }
+        $correctOption = Str::upper(trim($correctOption));
+        if (! array_key_exists($correctOption, $normalizedOptions)) {
+            throw new InvalidArgumentException('The correct option must match one of the supplied option labels.');
+        }
+
+        return DB::transaction(function () use ($question, $source, $author, $stem, $normalizedOptions, $correctOption, $changeSummary, $explanation): QuestionVersion {
+            $question = Question::query()->whereKey($question->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($question->status, ['published', 'blocked', 'retired'], true)) {
+                throw new RuntimeException('Only a published, blocked, or retired question can receive a correction revision.');
+            }
+
+            $previous = $question->currentVersion()->firstOrFail();
+            $version = $question->versions()->create([
+                'version_number' => ((int) $question->versions()->max('version_number')) + 1,
+                'stem' => trim($stem),
+                'instructions' => $previous->instructions,
+                'answer_format' => $previous->answer_format,
+                'language_code' => $previous->language_code,
+                'source_id' => $source->id,
+                'source_page' => $previous->source_page,
+                'source_reference' => $previous->source_reference,
+                'content_fingerprint' => hash('sha256', Str::lower(trim($stem)).'|'.json_encode($normalizedOptions)),
+                'change_summary' => trim($changeSummary),
+                'created_by' => $author->id,
+                'created_at' => now(),
+            ]);
+
+            $sortOrder = 0;
+            foreach ($normalizedOptions as $key => $text) {
+                $sortOrder++;
+                QuestionOption::query()->create([
+                    'question_version_id' => $version->id,
+                    'option_key' => $key,
+                    'option_text' => $text,
+                    'sort_order' => $sortOrder,
+                ]);
+            }
+
+            $version->answerKeys()->create([
+                'answer_type' => 'option',
+                'answer_payload' => ['option' => $correctOption],
+                'verification_status' => 'unverified',
+                'source_id' => $source->id,
+            ]);
+            if (filled($explanation)) {
+                $version->explanations()->create([
+                    'body' => trim($explanation),
+                    'explanation_type' => 'editorial',
+                    'verification_status' => 'unreviewed',
+                    'created_by' => $author->id,
+                ]);
+            }
+
+            $question->forceFill(['current_version_id' => $version->id, 'status' => 'in_review'])->save();
+
+            QuestionReview::query()->create([
+                'question_id' => $question->id,
+                'question_version_id' => $version->id,
+                'reviewer_id' => $author->id,
+                'review_type' => 'correction',
+                'decision' => 'submitted',
+                'comments' => trim($changeSummary),
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $version->load('options', 'answerKeys');
+        });
+    }
+
     /**
      * @param array{exam_year_id?: int|null, paper_code?: string|null, question_number?: string|null, question_type?: string, difficulty?: string|null, marks?: numeric-string|float|null} $attributes
      * @param array<string, string> $options
@@ -119,8 +219,16 @@ final class QuestionContentService
 
     public function verifyAnswerKey(QuestionAnswerKey $answerKey, User $reviewer): QuestionAnswerKey
     {
-        $answerKey->loadMissing('version.source');
+        $answerKey->loadMissing('version.source', 'version.question');
         $source = $answerKey->source ?? $answerKey->version->source;
+
+        if ($answerKey->version->question->status !== 'in_review'
+            || (int) $answerKey->version->question->current_version_id !== (int) $answerKey->question_version_id) {
+            throw new RuntimeException('Only the current question version under review can have its answer verified.');
+        }
+        if ((int) $answerKey->version->created_by === (int) $reviewer->id) {
+            throw new RuntimeException('A different reviewer must verify this answer.');
+        }
 
         if (! $source?->allows('answer_key')) {
             throw new RuntimeException('The answer-key source does not permit this use.');

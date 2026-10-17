@@ -28,6 +28,9 @@
     </div>
 
     <section class="panel admin-review-actions"><div><h2>Workflow</h2><p>Draft → editorial review → verified answer and rights → published.</p></div><div class="admin-heading-actions">
+        @if (in_array($question->status, ['published', 'blocked', 'retired'], true))
+            @can('content.questions.manage')<a class="admin-outline-button" href="{{ route('admin.content.questions.revise', $question) }}">Create correction revision</a>@endcan
+        @endif
         @if ($question->status === 'draft')
             @can('content.questions.manage')<form method="POST" action="{{ route('admin.content.questions.submit-review', $question) }}">@csrf<button class="primary-button" type="submit">Submit for review</button></form>@endcan
         @elseif ($question->status === 'in_review')
@@ -46,6 +49,14 @@
             <p class="admin-empty">No explanation was added to this question version.</p>
         @endforelse
     </section>
+
+    @if ($question->versions->count() > 1)
+        <section class="panel admin-history"><div class="panel-heading"><div><h2>Version history</h2><p>Earlier practice sessions retain their original question version.</p></div></div>
+            @foreach ($question->versions->sortByDesc('version_number') as $version)
+                <article class="admin-history-row"><strong>Version {{ $version->version_number }}{{ $version->id === $question->current_version_id ? ' · Current' : '' }}</strong><span>{{ $version->change_summary ?: 'Initial version' }} · {{ $version->created_at?->format('M j, Y H:i') }} · {{ $version->createdBy?->name ?? 'Unknown editor' }}</span></article>
+            @endforeach
+        </section>
+    @endif
 
     @if ($question->reviews->isNotEmpty())
         <section class="panel admin-history"><div class="panel-heading"><div><h2>Review history</h2><p>Recorded content decisions.</p></div></div>@foreach ($question->reviews->sortByDesc('reviewed_at') as $review)<div class="admin-history-row"><strong>{{ ucfirst($review->review_type) }} · {{ str_replace('_', ' ', ucfirst($review->decision)) }}</strong><span>{{ $review->reviewer->name }} · {{ $review->reviewed_at->format('M j, Y H:i') }}</span></div>@endforeach</section>
