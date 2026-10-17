@@ -17,6 +17,7 @@
         @csrf
         @foreach($session->questions as $item)
             <article class="panel practice-question-card">
+                @php($approvedExplanation = $canReviewAnswers ? $item->version->explanations->first(fn ($explanation) => $explanation->verification_status === 'verified' && ($explanation->source === null || $explanation->source->allows('explanation'))) : null)
                 <div class="practice-question-heading"><span>Question {{ $item->position }}</span>@if($item->marks_available)<span>{{ $item->marks_available }} marks</span>@endif</div>
                 <div class="admin-question-stem">{{ $item->version->stem }}</div>
                 <div class="practice-options">
@@ -30,6 +31,9 @@
                         </label>
                     @endforeach
                 </div>
+                @if($session->status === 'submitted' && $approvedExplanation)
+                    <div class="practice-explanation"><strong>Reviewed explanation</strong><div>{{ $approvedExplanation->body }}</div></div>
+                @endif
                 @if($session->status === 'submitted' && !$item->response?->response_payload)<p class="practice-unanswered">Not answered</p>@endif
             </article>
         @endforeach

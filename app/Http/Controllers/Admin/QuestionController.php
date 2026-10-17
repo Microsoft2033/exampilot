@@ -7,6 +7,7 @@ use App\Models\ExamSubject;
 use App\Models\ExamYear;
 use App\Models\Question;
 use App\Models\QuestionAnswerKey;
+use App\Models\QuestionExplanation;
 use App\Models\Topic;
 use App\Services\Questions\QuestionContentService;
 use App\Support\AccountActivity;
@@ -57,6 +58,7 @@ class QuestionController
             'difficulty' => ['nullable', Rule::in(['easy', 'medium', 'hard'])],
             'marks' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
             'stem' => ['required', 'string', 'max:20000'],
+            'explanation' => ['nullable', 'string', 'max:10000'],
             'options' => ['required', 'array', 'min:2', 'max:8'],
             'options.*' => ['required', 'string', 'max:5000'],
             'correct_option' => ['required', 'string', 'max:12'],
@@ -84,6 +86,7 @@ class QuestionController
             $data['options'],
             $data['correct_option'],
             $topicIds,
+            $data['explanation'] ?? null,
             );
         } catch (\InvalidArgumentException $exception) {
             return back()->withErrors(['options' => $exception->getMessage()])->withInput();
@@ -102,7 +105,7 @@ class QuestionController
     {
         $question->load([
             'examSubject.exam.examBody', 'examSubject.subject', 'examYear',
-            'currentVersion.source', 'currentVersion.options', 'currentVersion.answerKeys.source',
+            'currentVersion.source', 'currentVersion.options', 'currentVersion.answerKeys.source', 'currentVersion.explanations.source', 'currentVersion.explanations.author', 'currentVersion.explanations.reviewer',
             'reviews.reviewer', 'topics',
         ]);
 
@@ -136,6 +139,23 @@ class QuestionController
         ]);
 
         return back()->with('success', 'Answer key verified.');
+    }
+
+    public function verifyExplanation(Request $request, Question $question, QuestionExplanation $explanation, QuestionContentService $content): RedirectResponse
+    {
+        abort_unless((int) $question->current_version_id === (int) $explanation->question_version_id && $question->status === 'in_review', 404);
+
+        try {
+            $content->verifyExplanation($explanation, $request->user());
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['explanation' => $exception->getMessage()]);
+        }
+        app(AccountActivity::class)->audit($request, 'question.explanation_verified', $request->user(), Question::class, $question->id, [
+            'explanation_id' => $explanation->id,
+            'version_id' => $explanation->question_version_id,
+        ]);
+
+        return back()->with('success', 'Explanation verified. It will be shown to students after they submit practice.');
     }
 
     public function publish(Request $request, Question $question, QuestionContentService $content): RedirectResponse

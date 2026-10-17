@@ -203,7 +203,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 8. Phase 3 — Examination catalogue and question bank
 
-**Implementation progress:** The current release has catalogue tables and initial question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, and review history. `QuestionContentService` creates drafts and blocks publication until display/practice rights and a verified, rights-cleared answer key are present. Admin screens, question reports, topic links, and learner practice remain outstanding. ALOC questions are not mirrored into these tables by this work.
+**Implementation progress:** The current release has catalogue tables and question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, and review history. The content workflow supports private drafts, topic tagging, independent answer and explanation review, and rights-checked publication. Student search and practice support rights-cleared questions, saved attempts, server-side scoring, results, history, and progress summaries. Question correction/report workflows and broader automated coverage remain outstanding. ALOC questions are not mirrored into these tables by this work.
 
 ### Tasks
 
@@ -666,7 +666,7 @@ Use foreign keys and unique constraints for critical integrity rules. Avoid impl
 
 ## 21. API and UI implementation order
 
-**Current implementation note:** M3 includes role-gated source intake and rights review, private question drafts, topic catalogue and tagging, answer verification, rights-checked publication, and student question search by exam, year, subject, topic, question type, and text. Phase 4 includes saved practice sessions, version snapshots, server-side scoring, results review, per-student practice history, dashboard summaries, and subject-level accuracy. ALOC remains an integration source and is not automatically imported or exposed as student content; each source must pass rights review first. Remaining work includes explanation review, correction/report workflows, session cleanup, and broader automated coverage.
+**Current implementation note:** M3 includes role-gated source intake and rights review, private question drafts, topic catalogue and tagging, independent answer and explanation verification, rights-checked publication, and student question search by exam, year, subject, topic, supported question type, and text. Phase 4 includes saved practice sessions, version snapshots, server-side scoring, results review with approved explanations, per-student practice history, dashboard summaries, and subject-level accuracy. ALOC remains an integration source and is not automatically imported or exposed as student content; each source must pass rights review first. Remaining work includes question correction/report workflows, session cleanup, and broader automated coverage.
 
 ### First-party web routes
 

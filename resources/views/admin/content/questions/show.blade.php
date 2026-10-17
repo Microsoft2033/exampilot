@@ -35,6 +35,18 @@
         @endif
     </div></section>
 
+    <section class="panel admin-review-card admin-explanation-review"><div class="panel-heading"><div><h2>Explanations</h2><p>Only independently reviewed explanations appear to students after submission.</p></div></div>
+        @forelse($question->currentVersion?->explanations ?? [] as $explanation)
+            <article class="admin-explanation-item"><div class="admin-explanation-content">{{ $explanation->body }}</div><div class="admin-review-meta"><span>Type<strong>{{ str_replace('_', ' ', ucfirst($explanation->explanation_type)) }}</strong></span><span>Status<strong>{{ str_replace('_', ' ', ucfirst($explanation->verification_status)) }}</strong></span><span>Author<strong>{{ $explanation->author?->name ?? 'Unknown' }}</strong></span>@if($explanation->reviewer)<span>Reviewed by<strong>{{ $explanation->reviewer->name }}</strong></span>@endif</div>
+                @if($explanation->verification_status !== 'verified' && $question->status === 'in_review' && (int) $explanation->created_by !== (int) auth()->id())
+                    @can('content.questions.review')<form method="POST" action="{{ route('admin.content.questions.explanations.verify', [$question, $explanation]) }}" class="admin-inline-form">@csrf<button class="admin-outline-button" type="submit">Verify explanation</button></form>@endcan
+                @endif
+            </article>
+        @empty
+            <p class="admin-empty">No explanation was added to this question version.</p>
+        @endforelse
+    </section>
+
     @if ($question->reviews->isNotEmpty())
         <section class="panel admin-history"><div class="panel-heading"><div><h2>Review history</h2><p>Recorded content decisions.</p></div></div>@foreach ($question->reviews->sortByDesc('reviewed_at') as $review)<div class="admin-history-row"><strong>{{ ucfirst($review->review_type) }} · {{ str_replace('_', ' ', ucfirst($review->decision)) }}</strong><span>{{ $review->reviewer->name }} · {{ $review->reviewed_at->format('M j, Y H:i') }}</span></div>@endforeach</section>
     @endif

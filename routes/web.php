@@ -78,6 +78,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             });
             Route::post('/questions/{question}/answers/{answerKey}/verify', [AdminQuestionController::class, 'verifyAnswer'])
                 ->middleware('can:content.questions.review')->name('questions.answers.verify');
+            Route::post('/questions/{question}/explanations/{explanation}/verify', [AdminQuestionController::class, 'verifyExplanation'])
+                ->middleware('can:content.questions.review')->name('questions.explanations.verify');
             Route::post('/questions/{question}/publish', [AdminQuestionController::class, 'publish'])
                 ->middleware('can:content.questions.review')->name('questions.publish');
         });

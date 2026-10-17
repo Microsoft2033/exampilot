@@ -6,6 +6,7 @@ use App\Models\ContentSource;
 use App\Models\ExamSubject;
 use App\Models\Question;
 use App\Models\QuestionAnswerKey;
+use App\Models\QuestionExplanation;
 use App\Models\QuestionReview;
 use App\Models\QuestionVersion;
 use App\Models\User;
@@ -29,6 +30,7 @@ final class QuestionContentService
         array $options,
         string $correctOption,
         array $topicIds = [],
+        ?string $explanation = null,
     ): Question {
         if (trim($stem) === '' || count($options) < 2) {
             throw new InvalidArgumentException('A question stem and at least two options are required.');
@@ -48,7 +50,7 @@ final class QuestionContentService
             throw new InvalidArgumentException('The correct option must match one of the supplied option labels.');
         }
 
-        return DB::transaction(function () use ($examSubject, $source, $author, $attributes, $stem, $normalizedOptions, $correctOption): Question {
+        return DB::transaction(function () use ($examSubject, $source, $author, $attributes, $stem, $normalizedOptions, $correctOption, $topicIds, $explanation): Question {
             $question = Question::query()->create([
                 'exam_subject_id' => $examSubject->id,
                 'exam_year_id' => $attributes['exam_year_id'] ?? null,
@@ -90,6 +92,14 @@ final class QuestionContentService
             $question->forceFill(['current_version_id' => $version->id])->save();
             if ($topicIds !== []) {
                 $question->topics()->sync($topicIds);
+            }
+            if (filled($explanation)) {
+                $version->explanations()->create([
+                    'body' => trim($explanation),
+                    'explanation_type' => 'editorial',
+                    'verification_status' => 'unreviewed',
+                    'created_by' => $author->id,
+                ]);
             }
 
             return $question->load('currentVersion.options', 'currentVersion.answerKeys');
@@ -134,6 +144,45 @@ final class QuestionContentService
             ]);
 
             return $answerKey->fresh();
+        });
+    }
+
+    public function verifyExplanation(QuestionExplanation $explanation, User $reviewer): QuestionExplanation
+    {
+        $explanation->loadMissing('version.question', 'source');
+        if ($explanation->version->question->status !== 'in_review') {
+            throw new RuntimeException('Only explanations attached to a question under review can be verified.');
+        }
+        if ((int) $explanation->created_by === (int) $reviewer->id) {
+            throw new RuntimeException('A different reviewer must verify this explanation.');
+        }
+        if ($explanation->verification_status === 'verified') {
+            throw new RuntimeException('This explanation has already been verified.');
+        }
+        if ($explanation->source === null && $explanation->explanation_type !== 'editorial') {
+            throw new RuntimeException('This explanation type requires an approved source reference.');
+        }
+        if ($explanation->source !== null && ! $explanation->source->allows('explanation')) {
+            throw new RuntimeException('The explanation source does not permit this use.');
+        }
+
+        return DB::transaction(function () use ($explanation, $reviewer): QuestionExplanation {
+            $explanation->forceFill([
+                'verification_status' => 'verified',
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+            ])->save();
+            QuestionReview::query()->create([
+                'question_id' => $explanation->version->question_id,
+                'question_version_id' => $explanation->question_version_id,
+                'reviewer_id' => $reviewer->id,
+                'review_type' => 'explanation',
+                'decision' => 'approved',
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $explanation->fresh();
         });
     }
 

@@ -86,7 +86,7 @@ class PracticeController
             $session->forceFill(['status' => 'abandoned'])->save();
             return redirect()->route('practice.history')->with('status', 'This practice set expired after 14 days and is now in your history.');
         }
-        $session->load(['examSubject.exam.examBody', 'examSubject.subject', 'questions.question', 'questions.version.source', 'questions.version.options', 'questions.version.answerKeys.source', 'questions.response']);
+        $session->load(['examSubject.exam.examBody', 'examSubject.subject', 'questions.question', 'questions.version.source', 'questions.version.options', 'questions.version.answerKeys.source', 'questions.version.explanations.source', 'questions.response']);
 
         $snapshotIsCurrentAndAllowed = $session->questions->count() === $session->question_count && $session->questions->every(function ($item): bool {
             $source = $item->version->source;
