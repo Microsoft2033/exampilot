@@ -8,7 +8,7 @@
     <p class="auth-subtitle">We sent a verification link to <strong>{{ auth()->user()->email }}</strong>. Open it to access your student workspace.</p>
     <form class="auth-form" method="POST" action="{{ route('verification.send') }}">
         @csrf
-        <button class="auth-submit" type="submit">Send a new link <span aria-hidden="true">→</span></button>
+        <button class="auth-submit" type="submit">Send a new link </button>
     </form>
     <form class="auth-signout" method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
 @endsection

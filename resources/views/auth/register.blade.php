@@ -20,7 +20,7 @@
         <label for="password_confirmation">Confirm password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
         <p class="privacy-hint">We’ll use your email for sign-in, account verification, and password recovery.</p>
-        <button class="auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+        <button class="auth-submit" type="submit">Create account </button>
     </form>
     <p class="auth-switch">Already have an account? <a href="{{ route('login') }}">Sign in</a></p>
 @endsection

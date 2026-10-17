@@ -11,7 +11,7 @@
         <label for="email">Email address</label>
         <input id="email" name="email" type="email" autocomplete="email" value="{{ old('email') }}" required autofocus>
         @error('email')<span class="field-error">{{ $message }}</span>@enderror
-        <button class="auth-submit" type="submit">Send reset link <span aria-hidden="true">→</span></button>
+        <button class="auth-submit" type="submit">Send reset link </button>
     </form>
-    <p class="auth-switch"><a href="{{ route('login') }}">← Back to sign in</a></p>
+    <p class="auth-switch"><a href="{{ route('login') }}"> Back to sign in</a></p>
 @endsection

@@ -17,6 +17,6 @@
         @error('password')<span class="field-error">{{ $message }}</span>@enderror
         <label for="password_confirmation">Confirm new password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
-        <button class="auth-submit" type="submit">Save new password <span aria-hidden="true">→</span></button>
+        <button class="auth-submit" type="submit">Save new password </button>
     </form>
 @endsection

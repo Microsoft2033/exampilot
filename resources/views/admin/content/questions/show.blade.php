@@ -22,12 +22,12 @@
                 <p class="admin-empty">No answer key is attached to this version.</p>
             @endforelse
             @if ($question->currentVersion?->source)
-                <div class="admin-rights-check"><strong>Allowed uses</strong><span>{{ implode(', ', $question->currentVersion->source->permitted_uses ?? []) ?: 'None recorded' }}</span><a href="{{ route('admin.content.sources.index') }}">Review source rights →</a></div>
+                <div class="admin-rights-check"><strong>Allowed uses</strong><span>{{ implode(', ', $question->currentVersion->source->permitted_uses ?? []) ?: 'None recorded' }}</span><a href="{{ route('admin.content.sources.index') }}">Review source rights </a></div>
             @endif
         </section>
     </div>
 
-    <section class="panel admin-review-actions"><div><h2>Workflow</h2><p>Draft → editorial review → verified answer and rights → published.</p></div><div class="admin-heading-actions">
+    <section class="panel admin-review-actions"><div><h2>Workflow</h2><p>Draft, editorial review, verified answer and rights, published.</p></div><div class="admin-heading-actions">
         @if (in_array($question->status, ['published', 'blocked', 'retired'], true))
             @can('content.questions.manage')<a class="admin-outline-button" href="{{ route('admin.content.questions.revise', $question) }}">Create correction revision</a>@endcan
         @endif

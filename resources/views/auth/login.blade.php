@@ -15,7 +15,7 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
         @error('password')<span class="field-error">{{ $message }}</span>@enderror
         <label class="remember-row"><input type="checkbox" name="remember" value="1"> <span>Keep me signed in</span></label>
-        <button class="auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        <button class="auth-submit" type="submit">Sign in </button>
     </form>
     <p class="auth-switch">New to ExamPilot? <a href="{{ route('register') }}">Create an account</a></p>
 @endsection

@@ -18,7 +18,7 @@
         </section>
         <section class="auth-form-side">
             <div class="auth-form-wrap">@yield('content')</div>
-            <a class="auth-back" href="{{ route('home') }}">← Back to ExamPilot</a>
+            <a class="auth-back" href="{{ route('home') }}"> Back to ExamPilot</a>
         </section>
     </main>
     @include('components.feedback-popup')

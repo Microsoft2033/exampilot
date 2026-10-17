@@ -11,7 +11,7 @@
         @forelse ($sources as $source)
             <article class="panel admin-source-card">
                 <div class="admin-source-heading"><div><h2>{{ $source->name }}</h2><p>{{ str_replace('_', ' ', ucfirst($source->source_type)) }} @if($source->rights_holder) · {{ $source->rights_holder }} @endif</p></div><span class="content-status content-status-{{ $source->rights_status }}">{{ str_replace('_', ' ', ucfirst($source->rights_status)) }}</span></div>
-                @if($source->source_url)<a class="admin-source-url" href="{{ $source->source_url }}" target="_blank" rel="noopener">View source ↗</a>@endif
+                @if($source->source_url)<a class="admin-source-url" href="{{ $source->source_url }}" target="_blank" rel="noopener">View source </a>@endif
                 <div class="admin-rights-list"><strong>Permitted uses</strong><span>{{ $source->permitted_uses ? implode(', ', array_map(fn ($use) => str_replace('_', ' ', $use), $source->permitted_uses)) : 'No uses approved' }}</span></div>
                 @if($source->license_reference)<div class="admin-rights-list"><strong>Evidence</strong><span>{{ $source->license_reference }}</span></div>@endif
                 @can('content.sources.review')

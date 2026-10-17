@@ -31,17 +31,17 @@
                     
                     <h1>Make your next move <span>your best one.</span></h1>
                     <p class="hero-copy">Build confidence with focused practice for Nigeria’s leading school-leaving and university entrance examinations.</p>
-                    <div class="hero-cta"><a class="button" href="#exams">Find your examination <span aria-hidden="true">→</span></a><a class="button secondary" href="#how-it-works">How ExamPilot works</a></div>
+                    <div class="hero-cta"><a class="button" href="#exams">Find your examination </a><a class="button secondary" href="#how-it-works">How ExamPilot works</a></div>
                     <div class="landing-trust"><span aria-hidden="true">✓</span> Learn at your pace <span aria-hidden="true">✓</span> Track your progress <span aria-hidden="true">✓</span> Study with purpose</div>
                 </div>
                 <aside class="landing-preview" aria-label="ExamPilot study overview">
                     <div class="preview-orbit orbit-one"></div><div class="preview-orbit orbit-two"></div>
                     <div class="preview-top"><span class="preview-mark">✦</span><span><strong>One goal at a time</strong><small>Your exam prep, organised</small></span><span class="preview-check">✓</span></div>
                     <div class="preview-title"><span>CHOOSE YOUR PATH</span><strong>Where are you headed?</strong></div>
-                    <div class="preview-exam"><span class="preview-exam-icon blue">JU</span><span><strong>JAMB UTME</strong><small>University entrance</small></span><b>→</b></div>
-                    <div class="preview-exam"><span class="preview-exam-icon green">W</span><span><strong>WAEC SSCE</strong><small>Senior school certificate</small></span><b>→</b></div>
-                    <div class="preview-exam"><span class="preview-exam-icon purple">N</span><span><strong>NECO SSCE</strong><small>Senior school certificate</small></span><b>→</b></div>
-                    <div class="preview-exam"><span class="preview-exam-icon orange">N</span><span><strong>NABTEB</strong><small>Technical &amp; business</small></span><b>→</b></div>
+                    <div class="preview-exam"><span class="preview-exam-icon blue">JU</span><span><strong>JAMB UTME</strong><small>University entrance</small></span></div>
+                    <div class="preview-exam"><span class="preview-exam-icon green">W</span><span><strong>WAEC SSCE</strong><small>Senior school certificate</small></span></div>
+                    <div class="preview-exam"><span class="preview-exam-icon purple">N</span><span><strong>NECO SSCE</strong><small>Senior school certificate</small></span></div>
+                    <div class="preview-exam"><span class="preview-exam-icon orange">N</span><span><strong>NABTEB</strong><small>Technical &amp; business</small></span></div>
                     <div class="preview-foot"><span class="preview-foot-dot"></span> Your learning journey starts here</div>
                 </aside>
             </div>
@@ -50,7 +50,7 @@
             <div class="shell">
                 <div class="landing-section-heading">
                     <div><h2>Every exam. One place to prepare.</h2><p>Choose the examination you’re working towards. We’ll help you take it one subject at a time.</p></div>
-                    <a class="landing-all-link" href="{{ route('exams.index') }}">Browse catalogue <span aria-hidden="true">→</span></a>
+                    <a class="landing-all-link" href="{{ route('exams.index') }}">Browse catalogue </a>
                 </div>
                 <div class="landing-exam-grid">
                     @foreach ($examOptions as $exam)
@@ -61,9 +61,9 @@
                             <p class="landing-exam-fullname">{{ $exam['full_name'] }}</p>
                             <p class="landing-exam-description">{{ $exam['description'] }}</p>
                             @if ($exam['available'])
-                                <a class="landing-exam-link" href="{{ $exam['url'] }}">Explore {{ $exam['code'] }} <span aria-hidden="true">→</span></a>
+                                <a class="landing-exam-link" href="{{ $exam['url'] }}">Explore {{ $exam['code'] }} </a>
                             @else
-                                <span class="landing-exam-link disabled" aria-label="{{ $exam['name'] }} preparation is coming soon">On our roadmap <span aria-hidden="true">↗</span></span>
+                                <span class="landing-exam-link disabled" aria-label="{{ $exam['name'] }} preparation is coming soon">On our roadmap </span>
                             @endif
                         </article>
                     @endforeach

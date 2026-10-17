@@ -29,7 +29,7 @@
                             <td>{{ $question->examSubject->exam->examBody->code }} {{ $question->examSubject->exam->code }}<small>{{ $question->examYear?->year ?? 'Original practice' }}</small></td>
                             <td>{{ $question->currentVersion?->source?->rights_status ? str_replace('_', ' ', ucfirst($question->currentVersion->source->rights_status)) : 'Source missing' }}</td>
                             <td><span class="content-status content-status-{{ $question->status }}">{{ str_replace('_', ' ', ucfirst($question->status)) }}</span></td>
-                            <td><a class="admin-row-link" href="{{ route('admin.content.questions.show', $question) }}">Review <span aria-hidden="true">→</span></a></td>
+                            <td><a class="admin-row-link" href="{{ route('admin.content.questions.show', $question) }}">Review </a></td>
                         </tr>
                     @empty
                         <tr><td colspan="5"><div class="admin-empty"><strong>No questions yet</strong><span>Create a draft to begin the review workflow. A draft will not appear to students.</span></div></td></tr>

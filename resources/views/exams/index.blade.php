@@ -27,7 +27,7 @@
                         @forelse ($examBody->exams as $exam)
                             <a class="catalogue-exam" href="{{ route('exams.show', ['examBody' => $examBody->code, 'examCode' => $exam->code]) }}">
                                 <span><strong>{{ $exam->name }}</strong><small>{{ $exam->subjects_count }} {{ \Illuminate\Support\Str::plural('subject', $exam->subjects_count) }} listed</small></span>
-                                <span class="arrow" aria-hidden="true">→</span>
+
                             </a>
                         @empty
                             <p class="muted-copy">Exam information is being prepared.</p>
