@@ -43,9 +43,24 @@ class PracticeController
         return redirect()->route('practice.sessions.show', $session);
     }
 
+    public function history(Request $request): View
+    {
+        $sessions = PracticeSession::query()->where('user_id', $request->user()->id)
+            ->with(['examSubject.exam.examBody', 'examSubject.subject'])
+            ->withCount('questions')
+            ->withCount(['questions as correct_count' => fn ($query) => $query->whereHas('response', fn ($response) => $response->where('is_correct', true))])
+            ->latest()->paginate(15);
+
+        return view('practice.history', compact('sessions'));
+    }
+
     public function show(Request $request, PracticeSession $session): View|RedirectResponse
     {
         abort_unless((int) $session->user_id === (int) $request->user()->id, 404);
+        if ($session->status === 'in_progress' && $session->started_at->lt(now()->subDays(14))) {
+            $session->forceFill(['status' => 'abandoned'])->save();
+            return redirect()->route('practice.history')->with('status', 'This practice set expired after 14 days and is now in your history.');
+        }
         $session->load(['examSubject.exam.examBody', 'examSubject.subject', 'questions.question', 'questions.version.source', 'questions.version.options', 'questions.version.answerKeys.source', 'questions.response']);
 
         $snapshotIsCurrentAndAllowed = $session->questions->count() === $session->question_count && $session->questions->every(function ($item): bool {

@@ -50,6 +50,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
         Route::get('/practice', [PracticeController::class, 'index'])->name('practice.index');
+        Route::get('/practice/history', [PracticeController::class, 'history'])->name('practice.history');
         Route::post('/practice/sessions', [PracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.sessions.start');
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
         Route::post('/practice/sessions/{session}/submit', [PracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.sessions.submit');

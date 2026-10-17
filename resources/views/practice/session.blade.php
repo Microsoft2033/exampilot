@@ -10,8 +10,9 @@
         <div class="practice-score panel"><span>Score</span><strong>{{ $correctCount }} / {{ $session->questions->count() }}</strong><span>{{ $session->questions->count() ? round($correctCount / $session->questions->count() * 100) : 0 }}% correct</span></div>
         @if(!$canReviewAnswers)<p class="practice-rights-note">Question review is unavailable because content rights have changed. Your recorded score remains available.</p>@endif
     @endif
+    @if($session->status === 'abandoned')<p class="practice-rights-note">This set is no longer active. The questions or their usage rights changed while it was open.</p>@endif
 
-    @if($session->status !== 'submitted' || $canReviewAnswers)
+    @if($session->status === 'in_progress' || ($session->status === 'submitted' && $canReviewAnswers))
     <form class="practice-questions" method="POST" action="{{ route('practice.sessions.submit', $session) }}">
         @csrf
         @foreach($session->questions as $item)
