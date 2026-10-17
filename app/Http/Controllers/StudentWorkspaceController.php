@@ -78,11 +78,14 @@ class StudentWorkspaceController
             return redirect()->route('mock-exams.index');
         }
 
+        if ($section === 'subscriptions') {
+            return redirect()->route('billing.entitlements');
+        }
+
         $sections = [
             'ai-tutor' => ['AI tutor', 'Question explanations and guided study support will appear here when this feature is available.'],
             'study-resources' => ['Study resources', 'Reviewed study notes and revision resources will be listed here.'],
             'progress' => ['Progress', 'Your practice history and subject progress will appear here after you complete practice sessions.'],
-            'subscriptions' => ['Subscriptions', 'Plan and subscription options will be available here when paid learning launches.'],
         ];
 
         abort_unless(isset($sections[$section]), 404);

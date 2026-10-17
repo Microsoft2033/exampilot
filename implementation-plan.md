@@ -303,9 +303,12 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 11. Phase 6 — Monetization, payments, and entitlements
 
+**Implementation progress:** The first billing foundation adds product and versioned price records, product entitlements, subscription records, time-bounded user grants, a server-side entitlement resolver, and a student access page. Paid features and prices remain unpublished because the business-model document labels them as hypotheses. Checkout, payment events, and grant fulfillment are not implemented; no account gains access from a browser payment return.
+
 ### Tasks
 
-- [ ] Define free and paid capabilities in a server-side entitlement model.
+- [x] Implement time-bounded user entitlement records and a server-side access resolver.
+- [ ] Define the free/paid feature matrix and publish approved product/price catalog entries.
 - [ ] Implement plans, prices, orders, payment attempts, provider references, and transaction states.
 - [ ] Initiate payment server-side and store internal references before redirecting.
 - [ ] Verify transactions using the provider's official server-side mechanism.
