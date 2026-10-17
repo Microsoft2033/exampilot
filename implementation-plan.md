@@ -303,23 +303,24 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 11. Phase 6 — Monetization, payments, and entitlements
 
-**Implementation progress:** The first billing foundation adds product and versioned price records, product entitlements, subscription records, time-bounded user grants, a server-side entitlement resolver, and a student access page. Paid features and prices remain unpublished because the business-model document labels them as hypotheses. Checkout, payment events, and grant fulfillment are not implemented; no account gains access from a browser payment return.
+**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. No products or prices are seeded or published because the business-model document labels its prices as hypotheses. Refund/chargeback handling, payment history/receipts, and launch configuration remain open.
 
 ### Tasks
 
 - [x] Implement time-bounded user entitlement records and a server-side access resolver.
 - [ ] Define the free/paid feature matrix and publish approved product/price catalog entries.
-- [ ] Implement plans, prices, orders, payment attempts, provider references, and transaction states.
-- [ ] Initiate payment server-side and store internal references before redirecting.
-- [ ] Verify transactions using the provider's official server-side mechanism.
-- [ ] Validate amount, currency, reference, customer/order relationship, and final status.
-- [ ] Implement signed webhook verification and idempotent event processing.
-- [ ] Add a reconciliation command/job for pending or inconsistent transactions.
-- [ ] Handle success, failure, pending, expiry, cancellation, refund, and chargeback states.
-- [ ] Grant or revoke entitlements only through authorized server-side services.
+- [x] Implement products, prices, orders, payment attempts, provider references, and transaction states.
+- [x] Initiate payment server-side and store internal references before redirecting.
+- [x] Verify transactions using Paystack's server-side verification API.
+- [x] Validate amount, currency, reference, customer identity, environment, and final status.
+- [x] Implement signed webhook verification and idempotent event processing.
+- [x] Add a scheduled reconciliation command for pending transactions.
+- [ ] Handle failure, pending, expiry, cancellation, refund, and chargeback states end to end.
+- [x] Grant entitlements only after server-verified payment, using a purchase-time entitlement snapshot.
 - [ ] Add receipts/payment history without exposing sensitive provider data.
 - [ ] Add audit records for manual adjustments and refunds.
-- [ ] Test duplicated, delayed, invalid, out-of-order, and forged webhook scenarios.
+- [x] Test duplicate and invalid-signature webhook scenarios, provider amount mismatch, and idempotent fulfillment.
+- [ ] Add operational tests and workflows for delayed/out-of-order provider events, refunds, and chargebacks.
 
 ### Deliverables
 

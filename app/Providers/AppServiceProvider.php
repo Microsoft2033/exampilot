@@ -52,5 +52,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('practice-start', fn (Request $request) => Limit::perMinute(6)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('practice-submit', fn (Request $request) => Limit::perMinute(12)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('question-report', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('billing-checkout', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('paystack-webhook', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
     }
 }

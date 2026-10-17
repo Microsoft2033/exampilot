@@ -24,7 +24,7 @@ npm ci
 npm run build
 ```
 
-`/up` is Laravel's health endpoint. The practice cleanup task is scheduled hourly; production cron must run Laravel's scheduler once per minute:
+`/up` is Laravel's health endpoint. Practice cleanup runs hourly and pending Paystack payment reconciliation runs every ten minutes; production cron must run Laravel's scheduler once per minute:
 
 ```cron
 * * * * * cd /path/to/current && php artisan schedule:run >> /dev/null 2>&1
@@ -42,9 +42,11 @@ Verify the registered schedule with `php artisan schedule:list`. Do not rely on 
 6. Run `php artisan migrate --force`.
 7. Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache`.
 8. Confirm `GET /up` returns success, sign in with a verified student account, exercise a small practice flow, and inspect application logs.
-9. Confirm the hourly session cleanup schedule is visible and the once-per-minute scheduler cron is active.
+9. Confirm session cleanup and payment reconciliation schedules are visible and the once-per-minute scheduler cron is active.
 
-The current app has no queued AI, import, or payment jobs. Keep the queue driver appropriate to the configured host; do not switch to a database or Redis queue without provisioning its tables/service and a monitored worker.
+Paystack checkout stays unavailable until a server-side `PAYSTACK_SECRET_KEY` is configured and a product has an active, approved price. Keep `PAYSTACK_MODE=test` with a Paystack test key in non-production environments, and use `PAYSTACK_MODE=live` only with the production live key. Configure the Paystack webhook URL as `<APP_URL>/billing/paystack/webhook`, where `APP_URL` is the application's HTTPS origin; webhook signatures are validated against the raw request body. Test successful checkout, failed verification, webhook replay, and scheduled reconciliation in staging before enabling a live catalog price.
+
+The current app has no queued AI, import, or payment jobs; payment callbacks and webhook verification run synchronously with bounded HTTP timeouts. Keep the queue driver appropriate to the configured host; do not switch to a database or Redis queue without provisioning its tables/service and a monitored worker.
 
 ## Database backup and restore
 

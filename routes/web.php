@@ -66,6 +66,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::post('/mock-exams/attempts/{attempt}/questions/{question}/answer', [MockExamController::class, 'answer'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.answer');
         Route::post('/mock-exams/attempts/{attempt}/submit', [MockExamController::class, 'submit'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.submit');
         Route::get('/subscriptions', [BillingController::class, 'index'])->name('billing.entitlements');
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:billing-checkout')->name('billing.checkout');
+        Route::get('/billing/paystack/callback', [BillingController::class, 'callback'])->middleware('throttle:billing-checkout')->name('billing.paystack.callback');
 
         Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');
@@ -106,6 +108,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         });
     });
 });
+
+Route::post('/billing/paystack/webhook', [BillingController::class, 'webhook'])->middleware('throttle:paystack-webhook')->name('billing.paystack.webhook');
 
 Route::get('/exams', [ExamCatalogueController::class, 'index'])->name('exams.index');
 Route::get('/exams/{examBody:code}/{examCode}', [ExamCatalogueController::class, 'show'])->name('exams.show');
