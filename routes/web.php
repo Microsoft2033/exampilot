@@ -93,6 +93,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
                 ->middleware('can:content.questions.review')->name('questions.publish');
             Route::post('/questions/{question}/reject-revision', [AdminQuestionController::class, 'rejectRevision'])
                 ->middleware('can:content.questions.review')->name('questions.reject-revision');
+            Route::post('/questions/{question}/retire', [AdminQuestionController::class, 'retire'])
+                ->middleware('can:content.questions.review')->name('questions.retire');
         });
     });
 });

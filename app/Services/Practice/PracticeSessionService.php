@@ -9,10 +9,24 @@ use App\Models\PracticeSessionQuestion;
 use App\Models\Question;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 final class PracticeSessionService
 {
+    public function abandonExpiredSessions(?Carbon $cutoff = null): int
+    {
+        $cutoff ??= now()->subDays(14);
+
+        return PracticeSession::query()
+            ->where('status', 'in_progress')
+            ->where('started_at', '<=', $cutoff)
+            ->update([
+                'status' => 'abandoned',
+                'updated_at' => now(),
+            ]);
+    }
+
     public function availableQuestions(int $examSubjectId, ?int $examYearId = null, ?int $topicId = null, ?string $questionType = null, ?string $search = null)
     {
         return Question::query()

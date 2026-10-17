@@ -238,4 +238,22 @@ class QuestionController
 
         return redirect()->route('admin.content.questions.show', $question)->with('success', 'Correction revision rejected. The prior version was restored to '.$restored->status.'.');
     }
+
+    public function retire(Request $request, Question $question, QuestionContentService $content): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
+
+        try {
+            $retired = $content->retire($question, $request->user(), $data['reason']);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['retirement' => $exception->getMessage()]);
+        }
+
+        app(AccountActivity::class)->audit($request, 'question.retired', $request->user(), Question::class, $question->id, [
+            'version_id' => $retired->current_version_id,
+            'reason' => $data['reason'],
+        ]);
+
+        return back()->with('success', 'Question retired. It is no longer available in new practice sets.');
+    }
 }

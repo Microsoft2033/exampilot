@@ -51,6 +51,19 @@
         @endcan
     @endif
 
+    @if (in_array($question->status, ['published', 'blocked'], true))
+        @can('content.questions.review')
+            <section class="panel admin-review-card">
+                <div class="panel-heading"><div><h2>Retire this question</h2><p>It will be removed from new practice sets. Existing sessions keep their version history.</p></div></div>
+                <form method="POST" action="{{ route('admin.content.questions.retire', $question) }}" class="admin-inline-form">
+                    @csrf
+                    <div class="admin-field admin-field-wide"><label for="retirement_reason">Reason for retirement</label><textarea id="retirement_reason" name="reason" rows="3" maxlength="2000" required>{{ old('reason') }}</textarea>@error('retirement')<small class="field-error">{{ $message }}</small>@enderror@error('reason')<small class="field-error">{{ $message }}</small>@enderror</div>
+                    <button class="admin-outline-button" type="submit">Retire question</button>
+                </form>
+            </section>
+        @endcan
+    @endif
+
     <section class="panel admin-review-card admin-explanation-review"><div class="panel-heading"><div><h2>Explanations</h2><p>Only independently reviewed explanations appear to students after submission.</p></div></div>
         @forelse($question->currentVersion?->explanations ?? [] as $explanation)
             <article class="admin-explanation-item"><div class="admin-explanation-content">{{ $explanation->body }}</div><div class="admin-review-meta"><span>Type<strong>{{ str_replace('_', ' ', ucfirst($explanation->explanation_type)) }}</strong></span><span>Status<strong>{{ str_replace('_', ' ', ucfirst($explanation->verification_status)) }}</strong></span><span>Author<strong>{{ $explanation->author?->name ?? 'Unknown' }}</strong></span>@if($explanation->reviewer)<span>Reviewed by<strong>{{ $explanation->reviewer->name }}</strong></span>@endif</div>

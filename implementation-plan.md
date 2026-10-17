@@ -203,7 +203,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 8. Phase 3 — Examination catalogue and question bank
 
-**Implementation progress:** The current release has catalogue tables and question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, reports, and review history. The content workflow supports private drafts, topic tagging, independent answer and explanation review, rights-checked publication, triage/resolution of student reports, and creation of corrected immutable revisions. Corrections become the current version under review, reset answer/explanation verification, record a reason and previous status, and preserve older versions for existing sessions. Reviewers can reject a correction with a recorded reason; rollback restores the previous version while keeping it blocked if rights, answer verification, or open reports make publication unsafe. Student search and practice support rights-cleared questions, saved attempts, server-side scoring, results, history, and progress summaries. Remaining work includes session cleanup and broader automated coverage. ALOC questions are not mirrored into these tables by this work.
+**Implementation progress:** The current release has catalogue tables and question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, reports, and review history. The content workflow supports private drafts, topic tagging, independent answer and explanation review, rights-checked publication, triage/resolution of student reports, creation and rejection of corrected immutable revisions, and audited retirement. Rollback restores a prior version while keeping it blocked if rights, answer verification, or open reports make publication unsafe. Student search and practice support rights-cleared questions, saved attempts, server-side scoring, results, history, and progress summaries. Automated tests cover core operational and authorization behavior; full launch security, privacy, content coverage, and hosting gates remain documented in `docs/production-runbook.md`. ALOC questions are not mirrored into these tables by this work.
 
 ### Tasks
 
@@ -249,7 +249,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Store attempts, selected answers, score, timestamps, and review state.
 - [ ] Display explanations and correct answers only at the appropriate stage for the practice mode.
 - [ ] Build progress dashboard, recent activity, accuracy by subject/topic, and review history.
-- [ ] Add session expiration and abandoned-session behavior.
+- [x] Add session expiration and abandoned-session behavior with a scheduled 14-day cleanup command.
 - [ ] Ensure score calculations are server-side and tested against tampered requests.
 - [ ] Add tests for partial sessions, repeated submissions, invalid question IDs, and session ownership.
 
@@ -490,7 +490,7 @@ Some admin features are required earlier; this phase completes operational matur
 - [ ] Implement dashboards for users, content status, imports, payments, AI usage, and errors.
 - [ ] Separate permissions for content review, support, finance, and system administration.
 - [ ] Add secure audit views with filters and export controls.
-- [ ] Add question correction/dispute handling and revision history.
+- [x] Add question correction/dispute handling and revision history, including reviewed correction rollback and audited retirement.
 - [ ] Add duplicate and missing-metadata reports.
 - [ ] Add controlled bulk import/export workflows.
 - [ ] Require reasons for manual payment, entitlement, or credit adjustments.
@@ -666,7 +666,7 @@ Use foreign keys and unique constraints for critical integrity rules. Avoid impl
 
 ## 21. API and UI implementation order
 
-**Current implementation note:** M3 includes role-gated source intake and rights review, private question drafts, topic catalogue and tagging, independent answer and explanation verification, rights-checked publication, student question search by exam, year, subject, topic, supported question type, and text, plus learner reports and a staff triage queue. Report reviewers can record decisions and block a potentially incorrect or rights-affected question while investigating. Phase 4 includes saved practice sessions, version snapshots, server-side scoring, results review with approved explanations, per-student practice history, dashboard summaries, and subject-level accuracy. ALOC remains an integration source and is not automatically imported or exposed as student content; each source must pass rights review first. Remaining work includes editing and publishing corrected revisions, session cleanup, and broader automated coverage.
+**Current implementation note:** M3 includes role-gated source intake and rights review, private question drafts, topic catalogue and tagging, independent answer and explanation verification, rights-checked publication, student question search by exam, year, subject, topic, supported question type, and text, plus learner reports and a staff triage queue. Report reviewers can block a potentially incorrect or rights-affected question, resolve or dismiss reports, create and review corrected versions, reject corrections with safe rollback, and retire questions with an audit reason. Phase 4 includes saved practice sessions, version snapshots, server-side scoring, results review with approved explanations, per-student practice history, dashboard summaries, and subject-level accuracy. An hourly scheduled command abandons sessions after 14 days. PHPUnit feature tests, a CI workflow, and dependency advisory checks are configured. ALOC remains disabled by default and is not wired into graded practice; production plan, credentials, endpoint, content-use rights, and an answer/scoring path require confirmation before activation. Remaining release gates are listed in `docs/production-runbook.md`.
 
 ### First-party web routes
 

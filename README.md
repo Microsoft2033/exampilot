@@ -46,6 +46,12 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
 
 The landing page is available at `http://localhost:8000`. Laravel's `/up` endpoint provides the framework health response. Do not place real provider credentials or student data in development.
 
+## Verification and operations
+
+Run `composer test` for the PHPUnit suite, `composer audit --locked` for known PHP dependency advisories, and `npm run build` for production frontend assets. The app schedules `practice:sessions:expire` hourly; a deployed environment must run `php artisan schedule:run` every minute for scheduled tasks to execute.
+
+See [`docs/production-runbook.md`](docs/production-runbook.md) for deployment, backup/restore, rollback, and remaining first-release gates.
+
 ## Project documents
 
 The Markdown specifications in the project root are the product and engineering brief. `implementation-plan.md` controls release scope and order; `database-migration-plan.md` gives the schema batch details.

@@ -361,6 +361,34 @@ final class QuestionContentService
         });
     }
 
+    public function retire(Question $question, User $reviewer, string $reason): Question
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A retirement reason is required.');
+        }
+
+        return DB::transaction(function () use ($question, $reviewer, $reason): Question {
+            $question = Question::query()->whereKey($question->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($question->status, ['published', 'blocked'], true)) {
+                throw new RuntimeException('Only a published or blocked question can be retired.');
+            }
+
+            $question->forceFill(['status' => 'retired'])->save();
+            QuestionReview::query()->create([
+                'question_id' => $question->id,
+                'question_version_id' => $question->current_version_id,
+                'reviewer_id' => $reviewer->id,
+                'review_type' => 'content',
+                'decision' => 'retired',
+                'comments' => trim($reason),
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $question->fresh();
+        });
+    }
+
     public function publish(Question $question, User $reviewer): Question
     {
         return DB::transaction(function () use ($question, $reviewer): Question {
