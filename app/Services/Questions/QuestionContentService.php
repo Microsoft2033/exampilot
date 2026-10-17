@@ -9,6 +9,7 @@ use App\Models\QuestionAnswerKey;
 use App\Models\QuestionExplanation;
 use App\Models\QuestionReview;
 use App\Models\QuestionOption;
+use App\Models\QuestionReport;
 use App\Models\QuestionVersion;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,7 @@ final class QuestionContentService
                 'source_reference' => $previous->source_reference,
                 'content_fingerprint' => hash('sha256', Str::lower(trim($stem)).'|'.json_encode($normalizedOptions)),
                 'change_summary' => trim($changeSummary),
+                'previous_question_status' => $question->status,
                 'created_by' => $author->id,
                 'created_at' => now(),
             ]);
@@ -114,6 +116,71 @@ final class QuestionContentService
             ]);
 
             return $version->load('options', 'answerKeys');
+        });
+    }
+
+    public function rejectRevision(Question $question, User $reviewer, string $reason): Question
+    {
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('A rejection reason is required.');
+        }
+
+        return DB::transaction(function () use ($question, $reviewer, $reason): Question {
+            $question = Question::query()->whereKey($question->id)->lockForUpdate()
+                ->with('currentVersion')->firstOrFail();
+            $failedVersion = $question->currentVersion;
+
+            if ($question->status !== 'in_review' || $failedVersion === null || $failedVersion->previous_question_status === null) {
+                throw new RuntimeException('Only a correction revision under review can be rejected and rolled back.');
+            }
+
+            $previousVersion = $question->versions()
+                ->where('version_number', '<', $failedVersion->version_number)
+                ->orderByDesc('version_number')->first();
+            if ($previousVersion === null) {
+                throw new RuntimeException('The previous question version could not be found.');
+            }
+
+            $restoredStatus = $failedVersion->previous_question_status;
+            if ($restoredStatus === 'published') {
+                $previousVersion->load('source', 'answerKeys.source');
+                $hasCurrentRights = $previousVersion->source?->allows('display')
+                    && $previousVersion->source?->allows('practice');
+                $hasVerifiedAnswer = $previousVersion->answerKeys->contains(fn ($answer) =>
+                    $answer->verification_status === 'verified'
+                    && $answer->verified_by !== null
+                    && $answer->verified_at !== null
+                    && ($answer->source ?? $previousVersion->source)?->allows('answer_key')
+                );
+                $hasOpenReports = QuestionReport::query()->where('question_id', $question->id)
+                    ->whereIn('status', ['open', 'triaged'])->exists();
+
+                if (! $hasCurrentRights || ! $hasVerifiedAnswer || $hasOpenReports) {
+                    $restoredStatus = 'blocked';
+                }
+            }
+
+            if (! in_array($restoredStatus, ['published', 'blocked', 'retired'], true)) {
+                throw new RuntimeException('The previous question status is not eligible for restoration.');
+            }
+
+            $question->forceFill([
+                'current_version_id' => $previousVersion->id,
+                'status' => $restoredStatus,
+            ])->save();
+
+            QuestionReview::query()->create([
+                'question_id' => $question->id,
+                'question_version_id' => $failedVersion->id,
+                'reviewer_id' => $reviewer->id,
+                'review_type' => 'correction',
+                'decision' => 'rejected',
+                'comments' => trim($reason),
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $question->fresh(['currentVersion.options']);
         });
     }
 

@@ -91,6 +91,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
                 ->middleware('can:content.questions.review')->name('questions.explanations.verify');
             Route::post('/questions/{question}/publish', [AdminQuestionController::class, 'publish'])
                 ->middleware('can:content.questions.review')->name('questions.publish');
+            Route::post('/questions/{question}/reject-revision', [AdminQuestionController::class, 'rejectRevision'])
+                ->middleware('can:content.questions.review')->name('questions.reject-revision');
         });
     });
 });

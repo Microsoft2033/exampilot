@@ -217,4 +217,25 @@ class QuestionController
 
         return back()->with('success', 'Question published.');
     }
+
+    public function rejectRevision(Request $request, Question $question, QuestionContentService $content): RedirectResponse
+    {
+        $data = $request->validate([
+            'rejection_reason' => ['required', 'string', 'max:2000'],
+        ]);
+
+        try {
+            $restored = $content->rejectRevision($question, $request->user(), $data['rejection_reason']);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['rejection_reason' => $exception->getMessage()]);
+        }
+
+        app(AccountActivity::class)->audit($request, 'question.revision_rejected', $request->user(), Question::class, $question->id, [
+            'restored_version_id' => $restored->current_version_id,
+            'restored_status' => $restored->status,
+            'reason' => $data['rejection_reason'],
+        ]);
+
+        return redirect()->route('admin.content.questions.show', $question)->with('success', 'Correction revision rejected. The prior version was restored to '.$restored->status.'.');
+    }
 }

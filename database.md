@@ -378,6 +378,7 @@ Immutable content revisions. When question wording or options change, create a n
 | `source_reference` | VARCHAR(255) nullable | |
 | `content_fingerprint` | CHAR(64) nullable | SHA-256 for deduplication |
 | `change_summary` | TEXT nullable | |
+| `previous_question_status` | VARCHAR(24) nullable | Set on correction revisions to support reviewer rejection and safe restoration |
 | `created_by` | FK → `users.id`, nullable | |
 | `created_at` | TIMESTAMP | |
 

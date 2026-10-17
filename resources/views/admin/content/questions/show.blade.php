@@ -38,6 +38,19 @@
         @endif
     </div></section>
 
+    @if ($question->status === 'in_review' && $question->currentVersion?->previous_question_status)
+        @can('content.questions.review')
+            <section class="panel admin-review-card">
+                <div class="panel-heading"><div><h2>Reject this correction</h2><p>The previous version will be restored. If it no longer passes rights and answer checks, or still has open reports, it will remain blocked.</p></div></div>
+                <form method="POST" action="{{ route('admin.content.questions.reject-revision', $question) }}" class="admin-inline-form">
+                    @csrf
+                    <div class="admin-field admin-field-wide"><label for="rejection_reason">Reason for rejection</label><textarea id="rejection_reason" name="rejection_reason" rows="3" maxlength="2000" required>{{ old('rejection_reason') }}</textarea>@error('rejection_reason')<small class="field-error">{{ $message }}</small>@enderror</div>
+                    <button class="admin-outline-button" type="submit">Reject and restore prior version</button>
+                </form>
+            </section>
+        @endcan
+    @endif
+
     <section class="panel admin-review-card admin-explanation-review"><div class="panel-heading"><div><h2>Explanations</h2><p>Only independently reviewed explanations appear to students after submission.</p></div></div>
         @forelse($question->currentVersion?->explanations ?? [] as $explanation)
             <article class="admin-explanation-item"><div class="admin-explanation-content">{{ $explanation->body }}</div><div class="admin-review-meta"><span>Type<strong>{{ str_replace('_', ' ', ucfirst($explanation->explanation_type)) }}</strong></span><span>Status<strong>{{ str_replace('_', ' ', ucfirst($explanation->verification_status)) }}</strong></span><span>Author<strong>{{ $explanation->author?->name ?? 'Unknown' }}</strong></span>@if($explanation->reviewer)<span>Reviewed by<strong>{{ $explanation->reviewer->name }}</strong></span>@endif</div>

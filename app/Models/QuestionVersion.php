@@ -13,7 +13,7 @@ class QuestionVersion extends Model
     protected $fillable = [
         'question_id', 'version_number', 'stem', 'instructions', 'answer_format',
         'language_code', 'source_id', 'source_page', 'source_reference',
-        'content_fingerprint', 'change_summary', 'created_by', 'created_at',
+        'content_fingerprint', 'change_summary', 'previous_question_status', 'created_by', 'created_at',
     ];
 
     protected function casts(): array
