@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\PastQuestionProvider;
+use App\Providers\PastQuestions\AlocAdapter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Register application services here.
+        $this->app->singleton(PastQuestionProvider::class, AlocAdapter::class);
     }
 
     public function boot(): void
