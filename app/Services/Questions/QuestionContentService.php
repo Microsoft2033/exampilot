@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Services\Questions;
+
+use App\Models\ContentSource;
+use App\Models\ExamSubject;
+use App\Models\Question;
+use App\Models\QuestionAnswerKey;
+use App\Models\QuestionReview;
+use App\Models\QuestionVersion;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use RuntimeException;
+
+final class QuestionContentService
+{
+    /**
+     * @param array{exam_year_id?: int|null, paper_code?: string|null, question_number?: string|null, question_type?: string, difficulty?: string|null, marks?: numeric-string|float|null} $attributes
+     * @param array<string, string> $options
+     */
+    public function createDraft(
+        ExamSubject $examSubject,
+        ContentSource $source,
+        User $author,
+        array $attributes,
+        string $stem,
+        array $options,
+        string $correctOption,
+    ): Question {
+        if (trim($stem) === '' || count($options) < 2) {
+            throw new InvalidArgumentException('A question stem and at least two options are required.');
+        }
+
+        $normalizedOptions = [];
+        foreach ($options as $key => $value) {
+            $optionKey = Str::upper(trim($key));
+            if ($optionKey === '' || trim($value) === '' || isset($normalizedOptions[$optionKey])) {
+                throw new InvalidArgumentException('Question options must have unique labels and non-empty text.');
+            }
+            $normalizedOptions[$optionKey] = trim($value);
+        }
+
+        $correctOption = Str::upper(trim($correctOption));
+        if (! array_key_exists($correctOption, $normalizedOptions)) {
+            throw new InvalidArgumentException('The correct option must match one of the supplied option labels.');
+        }
+
+        return DB::transaction(function () use ($examSubject, $source, $author, $attributes, $stem, $normalizedOptions, $correctOption): Question {
+            $question = Question::query()->create([
+                'exam_subject_id' => $examSubject->id,
+                'exam_year_id' => $attributes['exam_year_id'] ?? null,
+                'paper_code' => $attributes['paper_code'] ?? null,
+                'question_number' => $attributes['question_number'] ?? null,
+                'question_type' => $attributes['question_type'] ?? 'single_choice',
+                'difficulty' => $attributes['difficulty'] ?? null,
+                'marks' => $attributes['marks'] ?? null,
+                'status' => 'draft',
+                'created_by' => $author->id,
+            ]);
+
+            $version = $question->versions()->create([
+                'version_number' => 1,
+                'stem' => trim($stem),
+                'source_id' => $source->id,
+                'content_fingerprint' => hash('sha256', Str::lower(trim($stem)).'|'.json_encode($normalizedOptions)),
+                'created_by' => $author->id,
+                'created_at' => now(),
+            ]);
+
+            $sortOrder = 0;
+            foreach ($normalizedOptions as $key => $value) {
+                $sortOrder++;
+                $version->options()->create([
+                    'option_key' => $key,
+                    'option_text' => $value,
+                    'sort_order' => $sortOrder,
+                ]);
+            }
+
+            $version->answerKeys()->create([
+                'answer_type' => 'option',
+                'answer_payload' => ['option' => $correctOption],
+                'verification_status' => 'unverified',
+                'source_id' => $source->id,
+            ]);
+
+            $question->forceFill(['current_version_id' => $version->id])->save();
+
+            return $question->load('currentVersion.options', 'currentVersion.answerKeys');
+        });
+    }
+
+    public function submitForReview(Question $question): Question
+    {
+        if ($question->status !== 'draft') {
+            throw new RuntimeException('Only draft questions can be submitted for review.');
+        }
+
+        $question->forceFill(['status' => 'in_review'])->save();
+
+        return $question;
+    }
+
+    public function verifyAnswerKey(QuestionAnswerKey $answerKey, User $reviewer): QuestionAnswerKey
+    {
+        $answerKey->loadMissing('version.source');
+        $source = $answerKey->source ?? $answerKey->version->source;
+
+        if (! $source?->allows('answer_key')) {
+            throw new RuntimeException('The answer-key source does not permit this use.');
+        }
+
+        return DB::transaction(function () use ($answerKey, $reviewer): QuestionAnswerKey {
+            $answerKey->forceFill([
+                'verification_status' => 'verified',
+                'verified_by' => $reviewer->id,
+                'verified_at' => now(),
+            ])->save();
+
+            QuestionReview::query()->create([
+                'question_id' => $answerKey->version->question_id,
+                'question_version_id' => $answerKey->question_version_id,
+                'reviewer_id' => $reviewer->id,
+                'review_type' => 'answer',
+                'decision' => 'approved',
+                'reviewed_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $answerKey->fresh();
+        });
+    }
+
+    public function publish(Question $question, User $reviewer): Question
+    {
+        return DB::transaction(function () use ($question, $reviewer): Question {
+            $question = Question::query()->whereKey($question->id)->lockForUpdate()
+                ->with('currentVersion.source', 'currentVersion.answerKeys.source')->firstOrFail();
+            $version = $question->currentVersion;
+
+            if ($question->status !== 'in_review' || $version === null) {
+                throw new RuntimeException('Only a question under review with a current version can be published.');
+            }
+
+            if (! $version->source?->allows('display') || ! $version->source?->allows('practice')) {
+                throw new RuntimeException('The question source does not have current rights for display and practice.');
+            }
+
+            $verifiedAnswer = $version->answerKeys->first(fn ($answer) =>
+                $answer->verification_status === 'verified'
+                && $answer->verified_by !== null
+                && $answer->verified_at !== null
+                && ($answer->source ?? $version->source)?->allows('answer_key')
+            );
+
+            if ($verifiedAnswer === null) {
+                throw new RuntimeException('A verified answer key with approved answer-key rights is required before publication.');
+            }
+
+            foreach (['content', 'rights'] as $type) {
+                QuestionReview::query()->create([
+                    'question_id' => $question->id,
+                    'question_version_id' => $version->id,
+                    'reviewer_id' => $reviewer->id,
+                    'review_type' => $type,
+                    'decision' => 'approved',
+                    'reviewed_at' => now(),
+                    'created_at' => now(),
+                ]);
+            }
+
+            $question->forceFill(['status' => 'published', 'published_at' => now()])->save();
+
+            return $question->fresh(['currentVersion.options']);
+        });
+    }
+}

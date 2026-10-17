@@ -203,6 +203,8 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 8. Phase 3 — Examination catalogue and question bank
 
+**Implementation progress:** The current release has catalogue tables and initial question-bank tables for source rights, question identity, immutable versions, MCQ options, answer keys, explanations, and review history. `QuestionContentService` creates drafts and blocks publication until display/practice rights and a verified, rights-cleared answer key are present. Admin screens, question reports, topic links, and learner practice remain outstanding. ALOC questions are not mirrored into these tables by this work.
+
 ### Tasks
 
 - [ ] Implement exam bodies, examination types, subjects, years, topics, and relevant catalogue relationships.

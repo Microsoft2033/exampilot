@@ -348,7 +348,7 @@ Stable identity for a question. Content changes should be captured in `question_
 | `difficulty` | VARCHAR(20) nullable | `easy`, `medium`, `hard` |
 | `marks` | DECIMAL(7,2) nullable | Maximum marks |
 | `status` | VARCHAR(24) | `draft`, `in_review`, `published`, `retired`, `blocked` |
-| `current_version_id` | FK → `question_versions.id`, nullable | Add after `question_versions` exists or create it in a later migration |
+| `current_version_id` | FK → `question_versions.id`, nullable | Added after `question_versions` exists; SQLite relies on application-managed integrity because its table-rebuild path cannot add this circular foreign key safely |
 | `created_by` | FK → `users.id`, nullable | |
 | `published_at` | TIMESTAMP nullable | |
 | `created_at`, `updated_at` | TIMESTAMP | |
@@ -1310,7 +1310,7 @@ Build migrations in small, reviewable batches. Recommended sequence:
 7. `question_options`, `question_answer_keys`, `question_explanations`
 8. `question_topics`, `question_reviews`, `question_reports`
 
-Circular reference note: `questions.current_version_id` references `question_versions`, while `question_versions.question_id` references `questions`. Create `questions` without `current_version_id`, create `question_versions`, then add the nullable `current_version_id` foreign key in a subsequent migration. Set the current version through a service after the version row exists.
+Circular reference note: `questions.current_version_id` references `question_versions`, while `question_versions.question_id` references `questions`. Create `questions` with a nullable pointer, create `question_versions`, then add the foreign-key constraint in a subsequent migration on engines that support it. SQLite keeps the pointer indexed without a database FK because its Laravel table-rebuild path can drop unrelated question columns; the content service must always set a valid version ID.
 
 ### Phase C — Learning
 9. `practice_sessions`, `practice_session_questions`, `practice_responses`
