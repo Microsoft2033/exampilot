@@ -34,6 +34,15 @@
                 @if($session->status === 'submitted' && $approvedExplanation)
                     <div class="practice-explanation"><strong>Reviewed explanation</strong><div>{{ $approvedExplanation->body }}</div></div>
                 @endif
+                @if($session->status === 'submitted')
+                    <details class="practice-report-details"><summary>Report a problem with this question</summary>
+                        <form method="POST" action="{{ route('practice.questions.report', [$session, $item->question_id]) }}" class="practice-report-form">@csrf
+                            <label>What needs review?<select name="report_type" required><option value="wrong_answer">Answer may be incorrect</option><option value="unclear">Question is unclear</option><option value="duplicate">Possible duplicate</option><option value="rights">Content or rights concern</option><option value="other">Other issue</option></select></label>
+                            <label>Details (optional)<textarea name="details" rows="2" maxlength="2000" placeholder="Tell the review team what you noticed"></textarea></label>
+                            <button class="admin-outline-button" type="submit">Send report</button>
+                        </form>
+                    </details>
+                @endif
                 @if($session->status === 'submitted' && !$item->response?->response_payload)<p class="practice-unanswered">Not answered</p>@endif
             </article>
         @endforeach

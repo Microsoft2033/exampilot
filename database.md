@@ -500,8 +500,13 @@ Learners can report a suspected incorrect answer or content issue.
 | `report_type` | VARCHAR(32) | `wrong_answer`, `unclear`, `duplicate`, `rights`, `other` |
 | `details` | TEXT nullable | |
 | `status` | VARCHAR(24) | `open`, `triaged`, `resolved`, `dismissed` |
+| `triaged_by` | FK → `users.id`, nullable | |
+| `triaged_at` | TIMESTAMP nullable | |
 | `resolved_by` | FK → `users.id`, nullable | |
 | `resolved_at` | TIMESTAMP nullable | |
+| `resolution_notes` | TEXT nullable | Staff decision and follow-up |
+| `question_blocked_at` | TIMESTAMP nullable | When triage removed this question from practice |
+| `question_restored_at` | TIMESTAMP nullable | When a reviewer restored the previously blocked version |
 | `created_at`, `updated_at` | TIMESTAMP | |
 
 Index `(status, created_at)` and `(question_id, status)`.

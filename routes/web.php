@@ -4,9 +4,11 @@ use App\Http\Controllers\ExamCatalogueController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\ContentSourceController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
+use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
 use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\QuestionReportController;
 use App\Http\Controllers\StudentWorkspaceController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
@@ -55,6 +57,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::post('/practice/sessions', [PracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.sessions.start');
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
         Route::post('/practice/sessions/{session}/submit', [PracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.sessions.submit');
+        Route::post('/practice/sessions/{session}/questions/{question}/report', [QuestionReportController::class, 'store'])->middleware('throttle:question-report')->name('practice.questions.report');
 
         Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');
@@ -71,6 +74,10 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
                 Route::get('/questions', [AdminQuestionController::class, 'index'])->name('questions.index');
                 Route::get('/questions/create', [AdminQuestionController::class, 'create'])->middleware('can:content.questions.manage')->name('questions.create');
                 Route::get('/questions/{question}', [AdminQuestionController::class, 'show'])->name('questions.show');
+            });
+            Route::middleware('can:content.questions.review')->group(function (): void {
+                Route::get('/reports', [AdminQuestionReportController::class, 'index'])->name('reports.index');
+                Route::post('/reports/{report}/review', [AdminQuestionReportController::class, 'update'])->name('reports.update');
             });
             Route::middleware('can:content.questions.manage')->group(function (): void {
                 Route::post('/questions', [AdminQuestionController::class, 'store'])->name('questions.store');

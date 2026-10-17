@@ -58,6 +58,11 @@ class Question extends Model
         return $this->hasMany(QuestionReview::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(QuestionReport::class);
+    }
+
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

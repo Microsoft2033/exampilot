@@ -45,4 +45,9 @@ class QuestionVersion extends Model
     {
         return $this->hasMany(QuestionExplanation::class);
     }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(QuestionReport::class, 'question_version_id');
+    }
 }
