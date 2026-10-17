@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExamSubject;
 use App\Models\ExamYear;
 use App\Models\PracticeSession;
+use App\Models\Topic;
 use App\Services\Practice\PracticeSessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,11 +23,28 @@ class PracticeController
         $years = ExamYear::query()->orderByDesc('year')->get();
         $selectedSubjectId = $request->integer('exam_subject_id') ?: null;
         $selectedYearId = $request->integer('exam_year_id') ?: null;
+        $selectedTopicId = $request->integer('topic_id') ?: null;
+        $selectedQuestionType = $request->query('question_type') === 'single_choice' ? 'single_choice' : null;
+        $search = mb_substr(trim((string) $request->query('q', '')), 0, 120);
+        $selectedExamSubject = $selectedSubjectId ? $examSubjects->firstWhere('id', $selectedSubjectId) : null;
+        $topics = $selectedExamSubject
+            ? Topic::query()->where('subject_id', $selectedExamSubject->subject_id)->where('status', 'active')->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
+        if ($selectedTopicId && ! $topics->contains('id', $selectedTopicId)) {
+            $selectedTopicId = null;
+        }
+        $questionTypes = $selectedSubjectId
+            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, null, $search)->select('question_type')->distinct()->pluck('question_type')
+            : collect();
         $availableCount = $selectedSubjectId
-            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId)->count()
+            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, $selectedQuestionType, $search)->count()
+            : null;
+        $results = $selectedSubjectId
+            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, $selectedQuestionType, $search)
+                ->with(['examYear', 'topics', 'currentVersion'])->latest()->paginate(10)->withQueryString()
             : null;
 
-        return view('practice.index', compact('examSubjects', 'years', 'selectedSubjectId', 'selectedYearId', 'availableCount'));
+        return view('practice.index', compact('examSubjects', 'years', 'topics', 'questionTypes', 'selectedSubjectId', 'selectedYearId', 'selectedTopicId', 'selectedQuestionType', 'search', 'availableCount', 'results'));
     }
 
     public function start(Request $request, PracticeSessionService $practice): RedirectResponse
@@ -34,11 +52,18 @@ class PracticeController
         $data = $request->validate([
             'exam_subject_id' => ['required', 'integer', 'exists:exam_subjects,id'],
             'exam_year_id' => ['nullable', 'integer', 'exists:exam_years,id'],
+            'topic_id' => ['nullable', 'integer', 'exists:topics,id'],
+            'question_type' => ['nullable', 'in:single_choice'],
+            'q' => ['nullable', 'string', 'max:120'],
             'question_count' => ['required', 'integer', 'in:5,10,20,40'],
         ]);
         $examSubject = ExamSubject::query()->whereKey($data['exam_subject_id'])
-            ->where('status', 'active')->whereHas('exam', fn ($query) => $query->where('status', 'active'))->firstOrFail();
-        $session = $practice->start($request->user(), $examSubject, $data['exam_year_id'] ?? null, $data['question_count']);
+            ->where('status', 'active')->whereHas('subject', fn ($query) => $query->where('status', 'active'))
+            ->whereHas('exam', fn ($query) => $query->where('status', 'active'))->firstOrFail();
+        if (! empty($data['topic_id']) && ! Topic::query()->whereKey($data['topic_id'])->where('subject_id', $examSubject->subject_id)->where('status', 'active')->exists()) {
+            return back()->withErrors(['topic_id' => 'Choose a topic from the selected subject.'])->withInput();
+        }
+        $session = $practice->start($request->user(), $examSubject, $data['exam_year_id'] ?? null, $data['question_count'], $data['topic_id'] ?? null, $data['question_type'] ?? null, isset($data['q']) ? trim($data['q']) : null);
 
         return redirect()->route('practice.sessions.show', $session);
     }

@@ -3,7 +3,7 @@
 @section('title', 'Create question draft')
 
 @section('content')
-    <div class="page-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><span class="eyebrow">Draft question</span><h1>Add a question</h1><p>New content stays private until a reviewer verifies the answer and source rights.</p></div></div>
+    <div class="page-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><span class="eyebrow">Draft question</span><h1>Add a question</h1><p>New content stays private until a reviewer verifies the answer and source rights.</p></div><a class="admin-outline-button" href="{{ route('admin.content.topics.index') }}">Manage topics</a></div>
 
     <form class="panel admin-form-panel" method="POST" action="{{ route('admin.content.questions.store') }}">
         @csrf
@@ -14,6 +14,7 @@
             <div class="admin-field"><label for="paper_code">Paper or session <span>(optional)</span></label><input id="paper_code" name="paper_code" value="{{ old('paper_code') }}" maxlength="80">@error('paper_code')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field"><label for="question_number">Question number <span>(optional)</span></label><input id="question_number" name="question_number" value="{{ old('question_number') }}" maxlength="40">@error('question_number')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field"><label for="difficulty">Difficulty <span>(optional)</span></label><select id="difficulty" name="difficulty"><option value="">Unrated</option>@foreach (['easy', 'medium', 'hard'] as $difficulty)<option value="{{ $difficulty }}" @selected(old('difficulty') === $difficulty)>{{ ucfirst($difficulty) }}</option>@endforeach</select>@error('difficulty')<small class="field-error">{{ $message }}</small>@enderror</div>
+            <div class="admin-field"><label for="topic_ids">Syllabus topics <span>(optional, choose up to 10)</span></label><select id="topic_ids" name="topic_ids[]" multiple size="5">@foreach($topics as $topic)<option value="{{ $topic->id }}" @selected(in_array($topic->id, old('topic_ids', [])))>{{ $topic->subject->name }} · {{ $topic->name }}</option>@endforeach</select>@error('topic_ids')<small class="field-error">{{ $message }}</small>@enderror@error('topic_ids.*')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field"><label for="marks">Marks <span>(optional)</span></label><input id="marks" name="marks" type="number" min="0" step="0.5" value="{{ old('marks') }}">@error('marks')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field admin-field-wide"><label for="stem">Question text</label><textarea id="stem" name="stem" rows="5" maxlength="20000" required>{{ old('stem') }}</textarea>@error('stem')<small class="field-error">{{ $message }}</small>@enderror</div>
             @foreach (['A', 'B', 'C', 'D'] as $optionKey)

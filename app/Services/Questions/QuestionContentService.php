@@ -28,6 +28,7 @@ final class QuestionContentService
         string $stem,
         array $options,
         string $correctOption,
+        array $topicIds = [],
     ): Question {
         if (trim($stem) === '' || count($options) < 2) {
             throw new InvalidArgumentException('A question stem and at least two options are required.');
@@ -87,6 +88,9 @@ final class QuestionContentService
             ]);
 
             $question->forceFill(['current_version_id' => $version->id])->save();
+            if ($topicIds !== []) {
+                $question->topics()->sync($topicIds);
+            }
 
             return $question->load('currentVersion.options', 'currentVersion.answerKeys');
         });

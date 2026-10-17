@@ -13,12 +13,18 @@ use Illuminate\Validation\ValidationException;
 
 final class PracticeSessionService
 {
-    public function availableQuestions(int $examSubjectId, ?int $examYearId = null)
+    public function availableQuestions(int $examSubjectId, ?int $examYearId = null, ?int $topicId = null, ?string $questionType = null, ?string $search = null)
     {
         return Question::query()
             ->where('status', 'published')
+            ->where('question_type', 'single_choice')
             ->where('exam_subject_id', $examSubjectId)
             ->when($examYearId, fn ($query) => $query->where('exam_year_id', $examYearId))
+            ->when($topicId, fn ($query) => $query->whereHas('topics', fn ($topics) => $topics->whereKey($topicId)->where('status', 'active')))
+            ->when($questionType, fn ($query) => $query->where('question_type', $questionType))
+            ->when(filled($search), fn ($query) => $query->whereHas('currentVersion', fn ($version) => $version
+                ->where('stem', 'like', '%'.$search.'%')
+                ->orWhereHas('options', fn ($options) => $options->where('option_text', 'like', '%'.$search.'%'))))
             ->whereHas('examSubject', fn ($query) => $query->where('status', 'active')
                 ->whereHas('subject', fn ($subject) => $subject->where('status', 'active'))
                 ->whereHas('exam', fn ($exam) => $exam->where('status', 'active')))
@@ -41,10 +47,10 @@ final class PracticeSessionService
                         ->where(fn ($check) => $check->whereNull('license_end_at')->orWhere('license_end_at', '>', now()))))));
     }
 
-    public function start(User $user, ExamSubject $examSubject, ?int $examYearId, int $count): PracticeSession
+    public function start(User $user, ExamSubject $examSubject, ?int $examYearId, int $count, ?int $topicId = null, ?string $questionType = null, ?string $search = null): PracticeSession
     {
-        return DB::transaction(function () use ($user, $examSubject, $examYearId, $count): PracticeSession {
-            $questions = $this->availableQuestions($examSubject->id, $examYearId)
+        return DB::transaction(function () use ($user, $examSubject, $examYearId, $count, $topicId, $questionType, $search): PracticeSession {
+            $questions = $this->availableQuestions($examSubject->id, $examYearId, $topicId, $questionType, $search)
                 ->with('currentVersion')->inRandomOrder()->limit($count)->get();
 
             if ($questions->isEmpty()) {
@@ -55,7 +61,7 @@ final class PracticeSessionService
                 'user_id' => $user->id,
                 'exam_subject_id' => $examSubject->id,
                 'session_type' => $examYearId ? 'year' : 'custom',
-                'filters' => ['exam_year_id' => $examYearId],
+                'filters' => ['exam_year_id' => $examYearId, 'topic_id' => $topicId, 'question_type' => $questionType, 'search' => $search],
                 'question_count' => $questions->count(),
                 'status' => 'in_progress',
                 'started_at' => now(),

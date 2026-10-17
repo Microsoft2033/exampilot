@@ -4,6 +4,7 @@ use App\Http\Controllers\ExamCatalogueController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\ContentSourceController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
+use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\StudentWorkspaceController;
@@ -65,6 +66,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
                 ->middleware('can:content.sources.review')->name('sources.review');
 
             Route::middleware('can:content.questions.access')->group(function (): void {
+                Route::get('/topics', [TopicController::class, 'index'])->name('topics.index');
+                Route::post('/topics', [TopicController::class, 'store'])->middleware('can:content.questions.manage')->name('topics.store');
                 Route::get('/questions', [AdminQuestionController::class, 'index'])->name('questions.index');
                 Route::get('/questions/create', [AdminQuestionController::class, 'create'])->middleware('can:content.questions.manage')->name('questions.create');
                 Route::get('/questions/{question}', [AdminQuestionController::class, 'show'])->name('questions.show');

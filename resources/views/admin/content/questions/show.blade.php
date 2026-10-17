@@ -9,7 +9,7 @@
         <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Question content</h2><p>Version {{ $question->currentVersion?->version_number }}</p></div></div><div class="admin-question-stem">{{ $question->currentVersion?->stem }}</div>
             @if ($question->currentVersion)
                 <ol class="admin-options" type="A">@foreach ($question->currentVersion->options as $option)<li><span>{{ $option->option_key }}</span>{{ $option->option_text }}</li>@endforeach</ol>
-                <div class="admin-review-meta"><span>Source<strong>{{ $question->currentVersion->source?->name ?? 'Missing' }}</strong></span><span>Rights<strong>{{ $question->currentVersion->source?->rights_status ? str_replace('_', ' ', ucfirst($question->currentVersion->source->rights_status)) : 'Unknown' }}</strong></span></div>
+                <div class="admin-review-meta"><span>Source<strong>{{ $question->currentVersion->source?->name ?? 'Missing' }}</strong></span><span>Rights<strong>{{ $question->currentVersion->source?->rights_status ? str_replace('_', ' ', ucfirst($question->currentVersion->source->rights_status)) : 'Unknown' }}</strong></span><span>Topics<strong>{{ $question->topics->pluck('name')->join(', ') ?: 'Not tagged' }}</strong></span></div>
             @endif
         </section>
         <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Answer key</h2><p>Visible to authorized content staff only.</p></div></div>

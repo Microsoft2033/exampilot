@@ -7,6 +7,7 @@ use App\Models\ExamSubject;
 use App\Models\ExamYear;
 use App\Models\Question;
 use App\Models\QuestionAnswerKey;
+use App\Models\Topic;
 use App\Services\Questions\QuestionContentService;
 use App\Support\AccountActivity;
 use Illuminate\Http\RedirectResponse;
@@ -34,13 +35,15 @@ class QuestionController
     {
         $examSubjects = ExamSubject::query()->where('status', 'active')
             ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
+            ->whereHas('subject', fn ($query) => $query->where('status', 'active'))
             ->with(['exam.examBody', 'subject'])
             ->get()
             ->sortBy(fn (ExamSubject $item) => $item->exam->examBody->code.' '.$item->exam->code.' '.$item->subject->name);
         $sources = ContentSource::query()->orderBy('name')->get();
         $years = ExamYear::query()->orderByDesc('year')->get();
+        $topics = Topic::query()->where('status', 'active')->with('subject')->orderBy('name')->get();
 
-        return view('admin.content.questions.create', compact('examSubjects', 'sources', 'years'));
+        return view('admin.content.questions.create', compact('examSubjects', 'sources', 'years', 'topics'));
     }
 
     public function store(Request $request, QuestionContentService $content): RedirectResponse
@@ -57,6 +60,8 @@ class QuestionController
             'options' => ['required', 'array', 'min:2', 'max:8'],
             'options.*' => ['required', 'string', 'max:5000'],
             'correct_option' => ['required', 'string', 'max:12'],
+            'topic_ids' => ['nullable', 'array', 'max:10'],
+            'topic_ids.*' => ['required', 'integer', 'distinct', 'exists:topics,id'],
         ]);
 
         $examSubject = ExamSubject::query()->whereKey($data['exam_subject_id'])
@@ -64,6 +69,10 @@ class QuestionController
             ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
             ->firstOrFail();
         $source = ContentSource::query()->findOrFail($data['source_id']);
+        $topicIds = $data['topic_ids'] ?? [];
+        if ($topicIds !== [] && Topic::query()->whereIn('id', $topicIds)->where('subject_id', $examSubject->subject_id)->where('status', 'active')->count() !== count($topicIds)) {
+            return back()->withErrors(['topic_ids' => 'Select topics that belong to the chosen examination subject.'])->withInput();
+        }
 
         try {
             $question = $content->createDraft(
@@ -74,6 +83,7 @@ class QuestionController
             $data['stem'],
             $data['options'],
             $data['correct_option'],
+            $topicIds,
             );
         } catch (\InvalidArgumentException $exception) {
             return back()->withErrors(['options' => $exception->getMessage()])->withInput();
@@ -82,6 +92,7 @@ class QuestionController
         app(AccountActivity::class)->audit($request, 'question.draft_created', $request->user(), Question::class, $question->id, [
             'question_type' => $question->question_type,
             'source_id' => $source->id,
+            'topic_ids' => $topicIds,
         ]);
 
         return redirect()->route('admin.content.questions.show', $question)->with('success', 'Question draft created. Its answer key is unverified until a reviewer checks it.');
@@ -92,7 +103,7 @@ class QuestionController
         $question->load([
             'examSubject.exam.examBody', 'examSubject.subject', 'examYear',
             'currentVersion.source', 'currentVersion.options', 'currentVersion.answerKeys.source',
-            'reviews.reviewer',
+            'reviews.reviewer', 'topics',
         ]);
 
         return view('admin.content.questions.show', compact('question'));
