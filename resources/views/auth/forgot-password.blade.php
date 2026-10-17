@@ -3,7 +3,7 @@
 @section('title', 'Reset password')
 
 @section('content')
-    <span class="eyebrow">Account recovery</span>
+
     <h2 class="auth-title">Forgot your password?</h2>
     <p class="auth-subtitle">Enter the email on your account. If it matches, we’ll send you a reset link.</p>
     <form class="auth-form" method="POST" action="{{ route('password.email') }}">

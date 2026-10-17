@@ -6,7 +6,7 @@
     <section class="catalogue-hero">
         <div class="shell">
             <a class="breadcrumb" href="{{ route('home') }}">Home <span aria-hidden="true">/</span> Examinations</a>
-            <div class="eyebrow">Find your starting point</div>
+
             <h1>Examination catalogue</h1>
             <p>Choose an examination to see its available subjects. Question sets will appear after their content has been reviewed and cleared for use.</p>
         </div>

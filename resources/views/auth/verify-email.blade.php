@@ -3,7 +3,7 @@
 @section('title', 'Verify your email')
 
 @section('content')
-    <span class="eyebrow">One last step</span>
+
     <h2 class="auth-title">Verify your email</h2>
     <p class="auth-subtitle">We sent a verification link to <strong>{{ auth()->user()->email }}</strong>. Open it to access your student workspace.</p>
     <form class="auth-form" method="POST" action="{{ route('verification.send') }}">

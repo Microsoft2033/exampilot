@@ -3,7 +3,7 @@
 @section('title', 'Create your account')
 
 @section('content')
-    <span class="eyebrow">Get started</span>
+
     <h2 class="auth-title">Create your account</h2>
     <p class="auth-subtitle">Set up your student learning space.</p>
     <form class="auth-form" method="POST" action="{{ route('register.store') }}">

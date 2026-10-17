@@ -3,7 +3,7 @@
 @section('title', 'Subscriptions and access')
 
 @section('content')
-    <div class="page-heading"><div><span class="eyebrow">Your account</span><h1>Subscriptions and access</h1><p>Review the access currently active on your ExamPilot account.</p></div></div>
+    <div class="page-heading"><div><h1>Subscriptions and access</h1><p>Review the access currently active on your ExamPilot account.</p></div></div>
     <section class="panel admin-panel">
         <div class="panel-heading"><div><h2>Active entitlements</h2><p>Access is checked by ExamPilot's server and expires according to its recorded dates.</p></div></div>
         @forelse($entitlements as $entitlement)

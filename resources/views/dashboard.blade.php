@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading dashboard-heading">
-        <div><span class="eyebrow">Your study space</span><h1>Good morning, {{ explode(' ', auth()->user()->name)[0] }} <span aria-hidden="true">☀</span></h1><p>Choose a subject and build a steady study routine.</p></div>
+        <div><h1>Good morning, {{ explode(' ', auth()->user()->name)[0] }} <span aria-hidden="true">☀</span></h1><p>Choose a subject and build a steady study routine.</p></div>
         <span class="today-chip">{{ now()->format('D, j M') }}</span>
     </div>
 

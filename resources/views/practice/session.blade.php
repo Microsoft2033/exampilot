@@ -3,7 +3,7 @@
 @section('title', $session->status === 'submitted' ? 'Practice results' : 'Practice questions')
 
 @section('content')
-    <div class="page-heading admin-heading"><div><span class="eyebrow">{{ $session->examSubject->exam->examBody->code }} {{ $session->examSubject->exam->code }} · {{ $session->examSubject->subject->name }}</span><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
+    <div class="page-heading admin-heading"><div><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
 
     @if($session->status === 'submitted')
         @php($correctCount = $session->questions->filter(fn ($item) => $item->response?->is_correct)->count())

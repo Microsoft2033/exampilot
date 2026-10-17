@@ -3,7 +3,7 @@
 @section('title', 'Choose a new password')
 
 @section('content')
-    <span class="eyebrow">Account recovery</span>
+
     <h2 class="auth-title">Choose a new password</h2>
     <p class="auth-subtitle">Use at least 12 characters for your new password.</p>
     <form class="auth-form" method="POST" action="{{ route('password.update') }}">

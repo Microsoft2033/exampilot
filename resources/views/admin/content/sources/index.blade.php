@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading admin-heading">
-        <div><span class="eyebrow">Content workspace</span><h1>Source rights</h1><p>Record where questions come from and which uses are authorized.</p></div>
+        <div><h1>Source rights</h1><p>Record where questions come from and which uses are authorized.</p></div>
         @can('content.sources.manage')<a class="primary-button" href="{{ route('admin.content.sources.create') }}">Add source <span aria-hidden="true">+</span></a>@endcan
     </div>
     <section class="admin-source-grid">

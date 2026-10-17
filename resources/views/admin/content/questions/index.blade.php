@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading admin-heading">
-        <div><span class="eyebrow">Content workspace</span><h1>Question bank</h1><p>Draft, review, and publish questions with their source rights and answer status.</p></div>
+        <div><h1>Question bank</h1><p>Draft, review, and publish questions with their source rights and answer status.</p></div>
         <div class="admin-heading-actions"><a class="admin-outline-button" href="{{ route('admin.content.sources.index') }}">Manage sources</a><a class="admin-outline-button" href="{{ route('admin.content.topics.index') }}">Topics</a>@can('content.questions.review')<a class="admin-outline-button" href="{{ route('admin.content.reports.index') }}">Question reports</a>@endcan @can('content.questions.manage')<a class="primary-button" href="{{ route('admin.content.questions.create') }}">New question <span aria-hidden="true">+</span></a>@endcan</div>
     </div>
 

@@ -3,7 +3,7 @@
 @section('title', 'Mock exams')
 
 @section('content')
-    <div class="page-heading admin-heading"><div><span class="eyebrow">Timed assessment</span><h1>Mock exams</h1><p>Take a timed practice paper made from ExamPilot questions that are cleared for practice.</p></div></div>
+    <div class="page-heading admin-heading"><div><h1>Mock exams</h1><p>Take a timed practice paper made from ExamPilot questions that are cleared for practice.</p></div></div>
     <section class="panel admin-form practice-picker">
         <div class="panel-heading"><div><h2>Set up a paper</h2><p>Each paper uses one subject. Your deadline and question set are fixed when you start.</p></div></div>
         <form method="GET" action="{{ route('mock-exams.index') }}" class="admin-form">

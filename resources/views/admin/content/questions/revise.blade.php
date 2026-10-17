@@ -6,7 +6,7 @@
     <div class="page-heading admin-heading">
         <div>
             <a class="breadcrumb" href="{{ route('admin.content.questions.show', $question) }}">Question review <span aria-hidden="true">/</span> Correction</a>
-            <span class="eyebrow">Question {{ $question->public_id }}</span>
+
             <h1>Create a correction revision</h1>
             <p>Version {{ $question->currentVersion->version_number }} remains in history. This version must pass a fresh independent review before publication.</p>
         </div>

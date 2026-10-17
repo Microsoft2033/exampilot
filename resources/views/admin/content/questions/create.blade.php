@@ -3,7 +3,7 @@
 @section('title', 'Create question draft')
 
 @section('content')
-    <div class="page-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><span class="eyebrow">Draft question</span><h1>Add a question</h1><p>New content stays private until a reviewer verifies the answer and source rights.</p></div><a class="admin-outline-button" href="{{ route('admin.content.topics.index') }}">Manage topics</a></div>
+    <div class="page-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><h1>Add a question</h1><p>New content stays private until a reviewer verifies the answer and source rights.</p></div><a class="admin-outline-button" href="{{ route('admin.content.topics.index') }}">Manage topics</a></div>
 
     <form class="panel admin-form-panel" method="POST" action="{{ route('admin.content.questions.store') }}">
         @csrf

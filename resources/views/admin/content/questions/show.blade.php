@@ -3,7 +3,7 @@
 @section('title', 'Review question')
 
 @section('content')
-    <div class="page-heading admin-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><span class="eyebrow">{{ $question->examSubject->exam->examBody->code }} {{ $question->examSubject->exam->code }} · {{ $question->examSubject->subject->name }}</span><h1>Question review</h1><p>{{ $question->question_number ? 'Question '.$question->question_number.' · ' : '' }}{{ $question->examYear?->year ?? 'Original practice' }}</p></div><span class="content-status content-status-{{ $question->status }}">{{ str_replace('_', ' ', ucfirst($question->status)) }}</span></div>
+    <div class="page-heading admin-heading"><div><a class="breadcrumb" href="{{ route('admin.content.questions.index') }}">Content admin <span aria-hidden="true">/</span> Question bank</a><h1>Question review</h1><p>{{ $question->question_number ? 'Question '.$question->question_number.' · ' : '' }}{{ $question->examYear?->year ?? 'Original practice' }}</p></div><span class="content-status content-status-{{ $question->status }}">{{ str_replace('_', ' ', ucfirst($question->status)) }}</span></div>
 
     <div class="admin-review-grid">
         <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Question content</h2><p>Version {{ $question->currentVersion?->version_number }}</p></div></div><div class="admin-question-stem">{{ $question->currentVersion?->stem }}</div>

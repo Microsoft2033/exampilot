@@ -28,7 +28,7 @@
         <section class="landing-hero">
             <div class="shell landing-hero-grid">
                 <div class="landing-hero-copy">
-                    <div class="eyebrow">Your next exam, better prepared</div>
+                    
                     <h1>Make your next move <span>your best one.</span></h1>
                     <p class="hero-copy">Build confidence with focused practice for Nigeria’s leading school-leaving and university entrance examinations.</p>
                     <div class="hero-cta"><a class="button" href="#exams">Find your examination <span aria-hidden="true">→</span></a><a class="button secondary" href="#how-it-works">How ExamPilot works</a></div>
@@ -49,7 +49,7 @@
         <section class="section landing-exams" id="exams">
             <div class="shell">
                 <div class="landing-section-heading">
-                    <div><span class="eyebrow">Find your path</span><h2>Every exam. One place to prepare.</h2><p>Choose the examination you’re working towards. We’ll help you take it one subject at a time.</p></div>
+                    <div><h2>Every exam. One place to prepare.</h2><p>Choose the examination you’re working towards. We’ll help you take it one subject at a time.</p></div>
                     <a class="landing-all-link" href="{{ route('exams.index') }}">Browse catalogue <span aria-hidden="true">→</span></a>
                 </div>
                 <div class="landing-exam-grid">
@@ -73,7 +73,7 @@
         </section>
         <section class="landing-how" id="how-it-works">
             <div class="shell">
-                <div class="section-heading"><span class="eyebrow">A calmer way to study</span><h2>Small steps. Stronger results.</h2><p>Turn exam preparation into a routine you can keep.</p></div>
+                <div class="section-heading"><h2>Small steps. Stronger results.</h2><p>Turn exam preparation into a routine you can keep.</p></div>
                 <div class="features landing-features">
                     <article class="feature"><span class="feature-icon" aria-hidden="true">01</span><div><h3>Choose what matters</h3><p>Find your examination and focus on the subjects you need.</p></div></article>
                     <article class="feature"><span class="feature-icon" aria-hidden="true">02</span><div><h3>Practise with purpose</h3><p>Work through questions at your pace and learn from explanations.</p></div></article>

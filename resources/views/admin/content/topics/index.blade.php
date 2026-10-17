@@ -3,7 +3,7 @@
 @section('title', 'Topic catalogue')
 
 @section('content')
-    <div class="page-heading admin-heading"><div><span class="eyebrow">Content workspace</span><h1>Topic catalogue</h1><p>Organize question practice around syllabus topics within each subject.</p></div><a class="admin-outline-button" href="{{ route('admin.content.questions.index') }}">Question bank</a></div>
+    <div class="page-heading admin-heading"><div><h1>Topic catalogue</h1><p>Organize question practice around syllabus topics within each subject.</p></div><a class="admin-outline-button" href="{{ route('admin.content.questions.index') }}">Question bank</a></div>
     @can('content.questions.manage')
         <form class="panel admin-form topic-create-form" method="POST" action="{{ route('admin.content.topics.store') }}">@csrf
             <h2>Add a subject topic</h2>

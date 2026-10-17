@@ -3,7 +3,7 @@
 @section('title', 'Profile')
 
 @section('content')
-    <div class="page-heading"><div><span class="eyebrow">Your account</span><h1>Profile</h1><p>Manage the details used for your ExamPilot account.</p></div></div>
+    <div class="page-heading"><div><h1>Profile</h1><p>Manage the details used for your ExamPilot account.</p></div></div>
     <section class="panel profile-panel">
         <form class="auth-form" method="POST" action="{{ route('profile.update') }}">
             @csrf

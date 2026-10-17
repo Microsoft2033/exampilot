@@ -6,7 +6,7 @@
     <section class="catalogue-hero">
         <div class="shell">
             <a class="breadcrumb" href="{{ route('exams.index') }}">Examinations <span aria-hidden="true">/</span> {{ $examBody->code }} <span aria-hidden="true">/</span> {{ $exam->code }}</a>
-            <div class="eyebrow">{{ $examBody->code }} preparation</div>
+
             <h1>{{ $exam->name }}</h1>
             <p>Start with a subject. We’ll add practice sets when there is reviewed content that is cleared for use.</p>
             <p class="independent-note">ExamPilot is an independent study platform and is not affiliated with or endorsed by {{ $examBody->name }}.</p>
