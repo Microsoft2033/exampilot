@@ -32,16 +32,28 @@
                 <a class="mobile-brand" href="{{ route('dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
                 <div class="topbar-note">Your learning space</div>
                 <div class="topbar-actions"><a class="topbar-home" href="{{ route('home') }}">About ExamPilot</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="logout-button" type="submit">Sign out</button></form></div>
+                <details class="mobile-menu">
+                    <summary aria-label="Open more navigation links"><span aria-hidden="true">☰</span><span class="sr-only">More</span></summary>
+                    <nav aria-label="More navigation links">
+                        <a href="{{ route('workspace.section', 'ai-tutor') }}">AI Tutor</a>
+                        <a href="{{ route('workspace.section', 'study-resources') }}">Study resources</a>
+                        <a href="{{ route('billing.entitlements') }}">Subscriptions</a>
+                        <a href="{{ route('profile.edit') }}">Profile</a>
+                        @can('content.questions.access')<a href="{{ route('admin.content.questions.index') }}">Content admin</a>@endcan
+                        <a href="{{ route('home') }}">About ExamPilot</a>
+                        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
+                    </nav>
+                </details>
             </header>
             <main class="workspace-content">@yield('content')</main>
         </div>
     </div>
     <nav class="mobile-nav" aria-label="Mobile navigation">
-        <a class="{{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span>⌂</span>Home</a>
-        <a class="{{ request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('exams.index') }}"><span>▣</span>Practice</a>
-        <a href="{{ route('workspace.section', 'ai-tutor') }}"><span>✧</span>AI Tutor</a>
-        <a href="{{ route('workspace.section', 'progress') }}"><span>↗</span>Progress</a>
-        <a href="{{ route('workspace.section', 'study-resources') }}"><span>☰</span>More</a>
+        <a class="{{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span aria-hidden="true">⌂</span>Home</a>
+        <a class="{{ request()->routeIs('practice.*', 'exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Practice</a>
+        <a class="{{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">◷</span>Mock exams</a>
+        <a class="{{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}"><span aria-hidden="true">↗</span>Progress</a>
+        <a class="{{ request()->route('section') === 'study-resources' || request()->route('section') === 'ai-tutor' || request()->routeIs('billing.*', 'profile.*', 'admin.content.*') ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">☰</span>More</a>
     </nav>
     @include('components.feedback-popup')
 </body>
