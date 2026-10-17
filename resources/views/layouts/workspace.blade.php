@@ -15,7 +15,7 @@
             <a class="workspace-brand" href="{{ route('dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
             <nav class="side-nav">
                 <a class="side-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
-                <a class="side-link {{ request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('exams.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
+                <a class="side-link {{ request()->routeIs('practice.*') || request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
                 <a class="side-link {{ request()->route('section') === 'mock-exams' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'mock-exams') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
                 <a class="side-link {{ request()->route('section') === 'ai-tutor' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'ai-tutor') }}"><span aria-hidden="true">✧</span>AI Tutor</a>
                 <a class="side-link {{ request()->route('section') === 'study-resources' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">▧</span>Study Resources</a>

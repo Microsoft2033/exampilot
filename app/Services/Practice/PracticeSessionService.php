@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Services\Practice;
+
+use App\Models\ExamSubject;
+use App\Models\PracticeResponse;
+use App\Models\PracticeSession;
+use App\Models\PracticeSessionQuestion;
+use App\Models\Question;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class PracticeSessionService
+{
+    public function availableQuestions(int $examSubjectId, ?int $examYearId = null)
+    {
+        return Question::query()
+            ->where('status', 'published')
+            ->where('exam_subject_id', $examSubjectId)
+            ->when($examYearId, fn ($query) => $query->where('exam_year_id', $examYearId))
+            ->whereHas('examSubject', fn ($query) => $query->where('status', 'active')
+                ->whereHas('subject', fn ($subject) => $subject->where('status', 'active'))
+                ->whereHas('exam', fn ($exam) => $exam->where('status', 'active')))
+            ->whereHas('currentVersion.source', fn ($source) => $source
+                ->whereIn('rights_status', ['licensed', 'permission_granted', 'public_domain_confirmed'])
+                ->whereJsonContains('permitted_uses', 'display')
+                ->whereJsonContains('permitted_uses', 'practice')
+                ->where(fn ($query) => $query->whereNull('license_start_at')->orWhere('license_start_at', '<=', now()))
+                ->where(fn ($query) => $query->whereNull('license_end_at')->orWhere('license_end_at', '>', now())))
+            ->whereHas('currentVersion.answerKeys', fn ($keys) => $keys->where('verification_status', 'verified')
+                ->where(fn ($source) => $source->whereHas('source', fn ($rights) => $rights
+                    ->whereIn('rights_status', ['licensed', 'permission_granted', 'public_domain_confirmed'])
+                    ->whereJsonContains('permitted_uses', 'answer_key')
+                    ->where(fn ($query) => $query->whereNull('license_start_at')->orWhere('license_start_at', '<=', now()))
+                    ->where(fn ($query) => $query->whereNull('license_end_at')->orWhere('license_end_at', '>', now())))
+                    ->orWhere(fn ($query) => $query->whereNull('source_id')->whereHas('version.source', fn ($rights) => $rights
+                        ->whereIn('rights_status', ['licensed', 'permission_granted', 'public_domain_confirmed'])
+                        ->whereJsonContains('permitted_uses', 'answer_key')
+                        ->where(fn ($check) => $check->whereNull('license_start_at')->orWhere('license_start_at', '<=', now()))
+                        ->where(fn ($check) => $check->whereNull('license_end_at')->orWhere('license_end_at', '>', now()))))));
+    }
+
+    public function start(User $user, ExamSubject $examSubject, ?int $examYearId, int $count): PracticeSession
+    {
+        return DB::transaction(function () use ($user, $examSubject, $examYearId, $count): PracticeSession {
+            $questions = $this->availableQuestions($examSubject->id, $examYearId)
+                ->with('currentVersion')->inRandomOrder()->limit($count)->get();
+
+            if ($questions->isEmpty()) {
+                throw ValidationException::withMessages(['exam_subject_id' => 'There are no published questions with current practice rights for that selection.']);
+            }
+
+            $session = PracticeSession::query()->create([
+                'user_id' => $user->id,
+                'exam_subject_id' => $examSubject->id,
+                'session_type' => $examYearId ? 'year' : 'custom',
+                'filters' => ['exam_year_id' => $examYearId],
+                'question_count' => $questions->count(),
+                'status' => 'in_progress',
+                'started_at' => now(),
+            ]);
+
+            foreach ($questions as $index => $question) {
+                $session->questions()->create([
+                    'question_id' => $question->id,
+                    'question_version_id' => $question->current_version_id,
+                    'position' => $index + 1,
+                    'marks_available' => $question->marks,
+                ]);
+            }
+
+            return $session;
+        });
+    }
+
+    public function submit(PracticeSession $session, array $answers): PracticeSession
+    {
+        return DB::transaction(function () use ($session, $answers): PracticeSession {
+            $session = PracticeSession::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
+            if ($session->status !== 'in_progress') {
+                throw ValidationException::withMessages(['session' => 'This practice session has already been submitted.']);
+            }
+
+            $items = $session->questions()->with(['version.options', 'version.answerKeys.source', 'version.source'])->get();
+            foreach ($items as $item) {
+                $question = $item->question()->firstOrFail();
+                $currentSource = $item->version->source;
+                if ($question->status !== 'published' || $question->current_version_id !== $item->question_version_id || ! $currentSource?->allows('display') || ! $currentSource?->allows('practice')) {
+                    throw ValidationException::withMessages(['session' => 'Question rights or publication changed during this session. Please return to practice and start a new set.']);
+                }
+
+                $submitted = $answers[(string) $item->id] ?? $answers[$item->id] ?? null;
+                $optionKeys = $item->version->options->pluck('option_key')->all();
+                if ($submitted !== null && ! in_array($submitted, $optionKeys, true)) {
+                    throw ValidationException::withMessages(['answers' => 'One or more selected options do not belong to this question.']);
+                }
+
+                $answerKey = $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified'
+                    && ($key->source ?? $item->version->source)?->allows('answer_key'));
+                if ($answerKey === null) {
+                    throw ValidationException::withMessages(['session' => 'A verified answer key is no longer available for this question. Please start a new set.']);
+                }
+
+                $correctOption = $answerKey->answer_payload['option'] ?? null;
+                $correct = $submitted !== null && $submitted === $correctOption;
+                PracticeResponse::query()->updateOrCreate(
+                    ['practice_session_question_id' => $item->id],
+                    [
+                        'response_payload' => $submitted === null ? null : ['option' => $submitted],
+                        'is_correct' => $submitted === null ? false : $correct,
+                        'marks_awarded' => $correct ? ($item->marks_available ?? 1) : 0,
+                        'answered_at' => $submitted === null ? null : now(),
+                        'evaluated_at' => now(),
+                    ],
+                );
+            }
+
+            $session->forceFill(['status' => 'submitted', 'submitted_at' => now()])->save();
+
+            return $session->fresh();
+        });
+    }
+}

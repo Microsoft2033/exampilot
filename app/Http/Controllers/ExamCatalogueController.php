@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ExamBody;
+use App\Models\ExamSubject;
 use Illuminate\View\View;
 
 class ExamCatalogueController
@@ -29,8 +30,10 @@ class ExamCatalogueController
             ->where('status', 'active')
             ->firstOrFail();
 
-        $subjects = $exam->subjects()->orderBy('name')->get();
+        $examSubjects = ExamSubject::query()->where('exam_id', $exam->id)->where('status', 'active')
+            ->whereHas('subject', fn ($query) => $query->where('status', 'active'))
+            ->with('subject')->get()->sortBy('subject.name')->values();
 
-        return view('exams.show', compact('examBody', 'exam', 'subjects'));
+        return view('exams.show', compact('examBody', 'exam', 'examSubjects'));
     }
 }

@@ -1,0 +1,38 @@
+@extends('layouts.workspace')
+
+@section('title', $session->status === 'submitted' ? 'Practice results' : 'Practice questions')
+
+@section('content')
+    <div class="page-heading admin-heading"><div><span class="eyebrow">{{ $session->examSubject->exam->examBody->code }} {{ $session->examSubject->exam->code }} · {{ $session->examSubject->subject->name }}</span><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
+
+    @if($session->status === 'submitted')
+        @php($correctCount = $session->questions->filter(fn ($item) => $item->response?->is_correct)->count())
+        <div class="practice-score panel"><span>Score</span><strong>{{ $correctCount }} / {{ $session->questions->count() }}</strong><span>{{ $session->questions->count() ? round($correctCount / $session->questions->count() * 100) : 0 }}% correct</span></div>
+        @if(!$canReviewAnswers)<p class="practice-rights-note">Question review is unavailable because content rights have changed. Your recorded score remains available.</p>@endif
+    @endif
+
+    @if($session->status !== 'submitted' || $canReviewAnswers)
+    <form class="practice-questions" method="POST" action="{{ route('practice.sessions.submit', $session) }}">
+        @csrf
+        @foreach($session->questions as $item)
+            <article class="panel practice-question-card">
+                <div class="practice-question-heading"><span>Question {{ $item->position }}</span>@if($item->marks_available)<span>{{ $item->marks_available }} marks</span>@endif</div>
+                <div class="admin-question-stem">{{ $item->version->stem }}</div>
+                <div class="practice-options">
+                    @foreach($item->version->options as $option)
+                        @php($selected = $item->response?->response_payload['option'] ?? null)
+                        @php($answerKey = $canReviewAnswers ? $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified' && ($key->source ?? $item->version->source)?->allows('answer_key')) : null)
+                        <label class="practice-option {{ $session->status === 'submitted' && $selected === $option->option_key ? ($item->response->is_correct ? 'is-correct' : 'is-incorrect') : '' }} {{ $session->status === 'submitted' && $canReviewAnswers && ($answerKey->answer_payload['option'] ?? null) === $option->option_key ? 'is-answer' : '' }}">
+                            <input type="radio" name="answers[{{ $item->id }}]" value="{{ $option->option_key }}" @checked($selected === $option->option_key) @disabled($session->status !== 'in_progress')>
+                            <span class="practice-option-key">{{ $option->option_key }}</span><span>{{ $option->option_text }}</span>
+                            @if($session->status === 'submitted' && $canReviewAnswers && ($answerKey->answer_payload['option'] ?? null) === $option->option_key)<strong>Correct answer</strong>@endif
+                        </label>
+                    @endforeach
+                </div>
+                @if($session->status === 'submitted' && !$item->response?->response_payload)<p class="practice-unanswered">Not answered</p>@endif
+            </article>
+        @endforeach
+        @if($session->status === 'in_progress')<div class="practice-submit-row"><span>Your score is calculated after you submit.</span><button class="primary-button" type="submit">Submit practice</button></div>@endif
+    </form>
+    @endif
+@endsection

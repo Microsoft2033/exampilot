@@ -16,16 +16,17 @@
     <section class="catalogue-section">
         <div class="shell">
             <div class="section-heading section-heading-left"><h2>Subjects</h2><p>Choose what you want to prepare for.</p></div>
-            @if ($subjects->isEmpty())
+            @if ($examSubjects->isEmpty())
                 <div class="empty-state"><h2>No subjects listed yet</h2><p>We’re preparing this catalogue. Please check back soon.</p></div>
             @else
                 <div class="subject-grid">
-                    @foreach ($subjects as $subject)
+                    @foreach ($examSubjects as $examSubject)
+                        @php($subject = $examSubject->subject)
                         <article class="subject-card">
                             <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject->name, 0, 1)) }}</span>
                             <h3>{{ $subject->name }}</h3>
                             <p>{{ $subject->description }}</p>
-                            <span class="subject-status">Practice content is being prepared</span>
+                            <a class="subject-status" href="{{ route('practice.index', ['exam_subject_id' => $examSubject->id]) }}">Browse available practice</a>
                         </article>
                     @endforeach
                 </div>

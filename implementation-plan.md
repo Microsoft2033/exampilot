@@ -666,7 +666,7 @@ Use foreign keys and unique constraints for critical integrity rules. Avoid impl
 
 ## 21. API and UI implementation order
 
-**Current implementation note:** the M3 content operations slice now includes role-gated source intake and rights review, private question drafts, answer verification, rights-checked publication, and audit events. The next M3 step is a student-facing question search and practice session, backed by the question bank; external question-bank data must remain out of the product until its rights are confirmed.
+**Current implementation note:** M3 now includes role-gated source intake and rights review, private question drafts, answer verification, rights-checked publication, and student question selection and practice sessions with version snapshots and server-side scoring. ALOC remains an integration source and is not automatically imported or exposed as student content; each source must pass rights review first. The remaining M3 work includes richer search/topic filtering, explanation review, correction/report workflows, and broader automated coverage.
 
 ### First-party web routes
 
