@@ -37,6 +37,10 @@ The docs currently show a `dev.aloc.com.ng` base URL while labeling it as the pr
 
 ALOC's published terms allow operational response caching for up to 48 hours, prohibit bulk cold mirroring and systematic crawling, and require an active paid plan for commercial delivery. The free sandbox is for non-commercial evaluation and requires visible ALOC attribution when serving retrieved questions. Do not persist full question content, publish it, serve it commercially, cache it, send it to AI, or package it offline unless the applicable ALOC plan and written rights permit that specific use. Never use ALOC content to train, fine-tune, distill, evaluate, or benchmark third-party AI models.
 
+### Practice-session integration gate
+
+ALOC documents `POST /assessments/sessions` and `GET /assessments/sessions/{sessionId}/questions` for fixed, two-hour question sets. The documented session-question payload does not include `correctAnswer`, and the assessment guide does not document an answer-submission or scoring endpoint. Therefore, do not present these sessions as graded ExamPilot mock exams until ALOC confirms a supported scoring flow or explicitly permits another answer-key workflow. Do not try to infer answers or silently add a second question lookup that could return a different set. For any eventual session feature, keep the session ID and expiry server-side, use an opaque random seed (no student PII), and handle expiry as a new session rather than retrying a stale one.
+
 ## 3. Architecture
 
 ```text
@@ -500,6 +504,7 @@ Rights are mandatory gates regardless of total score.
 3. Implement one adapter after confirming production endpoint, credentials, quota and rights.
 4. Add health check and fixture tests.
 5. Keep imports disabled by default.
+6. Before building graded practice on ALOC assessment sessions, confirm how submitted answers are scored and whether the selected plan permits the intended display and learner workflow.
 
 ### Phase 3 — Staging import
 1. Add batch/item migrations after checking `database.md`.
@@ -528,6 +533,7 @@ The pilot is ready when:
 - admins can view batch status, errors, quota and coverage;
 - spending limits can pause imports;
 - the provider's written terms permit the intended commercial use.
+- the provider has confirmed an answer submission/scoring path before any ALOC session is presented as a graded exam.
 
 ## 20. Next implementation action
 
