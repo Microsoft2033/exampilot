@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
 use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\QuestionReportController;
 use App\Http\Controllers\StudentWorkspaceController;
@@ -58,6 +59,11 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
         Route::post('/practice/sessions/{session}/submit', [PracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.sessions.submit');
         Route::post('/practice/sessions/{session}/questions/{question}/report', [QuestionReportController::class, 'store'])->middleware('throttle:question-report')->name('practice.questions.report');
+        Route::get('/mock-exams', [MockExamController::class, 'index'])->name('mock-exams.index');
+        Route::post('/mock-exams/attempts', [MockExamController::class, 'start'])->middleware('throttle:practice-start')->name('mock-exams.attempts.start');
+        Route::get('/mock-exams/attempts/{attempt}', [MockExamController::class, 'show'])->name('mock-exams.attempts.show');
+        Route::post('/mock-exams/attempts/{attempt}/questions/{question}/answer', [MockExamController::class, 'answer'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.answer');
+        Route::post('/mock-exams/attempts/{attempt}/submit', [MockExamController::class, 'submit'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.submit');
 
         Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');

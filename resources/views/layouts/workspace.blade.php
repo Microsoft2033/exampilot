@@ -16,7 +16,7 @@
             <nav class="side-nav">
                 <a class="side-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                 <a class="side-link {{ request()->routeIs('practice.*') || request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
-                <a class="side-link {{ request()->route('section') === 'mock-exams' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'mock-exams') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
+                <a class="side-link {{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
                 <a class="side-link {{ request()->route('section') === 'ai-tutor' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'ai-tutor') }}"><span aria-hidden="true">✧</span>AI Tutor</a>
                 <a class="side-link {{ request()->route('section') === 'study-resources' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">▧</span>Study Resources</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}"><span aria-hidden="true">↗</span>Progress</a>

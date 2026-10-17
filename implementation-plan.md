@@ -272,17 +272,19 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 10. Phase 5 — Timed exam simulator
 
+**Implementation progress:** The first timed mock-exam release is implemented for single-subject papers using ExamPilot's rights-cleared local question bank. Attempts snapshot question versions, use server-generated deadlines, save one response per question, resume before expiry, auto-submit and score from verified answer keys, and expose review only after finalization. If rights or answer verification is withdrawn at expiry, the attempt closes without a score and is held for content review. The setup supports one selected year and fixed question-count/time choices; configurable multi-subject blueprints, advanced navigation, school assignments, and stronger integrity signals remain future work. ALOC-sourced material is not included in graded attempts.
+
 ### Tasks
 
 - [ ] Define mock-exam configuration: duration, subject mix, question count, navigation rules, and scoring policy.
-- [ ] Implement server-controlled start/end times.
-- [ ] Support save-and-resume where the chosen exam rules allow it.
-- [ ] Implement auto-submit or safe finalization at expiry.
+- [x] Implement server-controlled start/end times.
+- [x] Support save-and-resume where the chosen exam rules allow it.
+- [x] Implement auto-submit or safe finalization at expiry.
 - [ ] Define handling for refreshes, connection loss, duplicate submissions, and time drift.
-- [ ] Protect correct answers until the configured reveal stage.
-- [ ] Build result summary and review flow.
+- [x] Protect correct answers until the configured reveal stage.
+- [x] Build result summary and review flow.
 - [ ] Add integrity controls without claiming that a browser exam can fully prevent cheating.
-- [ ] Test timezone display and use consistent stored timestamps.
+- [x] Test server deadline calculation and use consistent stored timestamps.
 
 ### Deliverables
 

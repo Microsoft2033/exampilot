@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Exam;
 use App\Models\ExamBody;
 use App\Models\ExamSubject;
+use App\Models\ExamAttempt;
 use App\Models\ContentSource;
 use App\Models\Permission;
 use App\Models\PracticeSession;
@@ -16,6 +17,7 @@ use App\Models\Role;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Practice\PracticeSessionService;
+use App\Services\Exams\MockExamService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -166,6 +168,46 @@ class FirstReleaseOperationsTest extends TestCase
             $this->assertSame('in_progress', $session->fresh()->status);
             $this->assertDatabaseMissing('practice_responses', ['practice_session_question_id' => $sessionQuestion->id]);
         }
+    }
+
+    public function test_mock_exam_uses_server_deadline_saves_answers_and_auto_submits_once(): void
+    {
+        $student = $this->createUser(['name' => 'Mock Student', 'email' => 'mock@example.test', 'password' => 'test-password', 'status' => 'active', 'email_verified_at' => now()]);
+        $reviewer = $this->createUser(['name' => 'Mock Reviewer', 'email' => 'mock-reviewer@example.test', 'password' => 'test-password', 'status' => 'active', 'email_verified_at' => now()]);
+        $subject = $this->examSubject();
+        $source = ContentSource::query()->create(['name' => 'Mock exam source', 'source_type' => 'editorial', 'rights_status' => 'permission_granted', 'permitted_uses' => ['display', 'practice', 'answer_key']]);
+        for ($i = 0; $i < 10; $i++) {
+            $question = Question::query()->create(['exam_subject_id' => $subject->id, 'question_type' => 'single_choice', 'status' => 'published']);
+            $version = QuestionVersion::query()->create(['question_id' => $question->id, 'version_number' => 1, 'stem' => 'A mock question?', 'source_id' => $source->id, 'created_at' => now()]);
+            $question->forceFill(['current_version_id' => $version->id])->save();
+            QuestionOption::query()->create(['question_version_id' => $version->id, 'option_key' => 'A', 'option_text' => 'Correct', 'sort_order' => 1]);
+            QuestionOption::query()->create(['question_version_id' => $version->id, 'option_key' => 'B', 'option_text' => 'Incorrect', 'sort_order' => 2]);
+            QuestionAnswerKey::query()->create(['question_version_id' => $version->id, 'answer_type' => 'option', 'answer_payload' => ['option' => 'A'], 'verification_status' => 'verified', 'verified_by' => $reviewer->id, 'verified_at' => now(), 'source_id' => $source->id]);
+        }
+
+        $service = app(MockExamService::class);
+        $attempt = $service->start($student, $subject, null, 10, 30);
+        $this->assertSame('in_progress', $attempt->status);
+        $this->assertSame(30, (int) $attempt->started_at->diffInMinutes($attempt->deadline_at));
+        $firstQuestion = $attempt->questions()->first();
+        $service->saveAnswer($attempt, $firstQuestion->id, 'A');
+        $this->assertSame(['option' => 'A'], $firstQuestion->fresh()->response->response_payload);
+
+        $this->travelTo($attempt->deadline_at->copy()->addSecond());
+        $expired = $service->expireIfDue($attempt->fresh());
+        $this->assertSame('auto_submitted', $expired->status);
+        $this->assertSame(1.0, (float) $expired->score);
+        $this->assertSame(10.0, (float) $expired->max_score);
+        $this->assertSame('auto_submitted', $service->submit($expired)->status);
+    }
+
+    public function test_student_cannot_view_another_students_mock_exam(): void
+    {
+        $subject = $this->examSubject();
+        $owner = $this->createUser(['name' => 'Exam Owner', 'email' => 'exam-owner@example.test', 'password' => 'test-password', 'status' => 'active', 'email_verified_at' => now()]);
+        $other = $this->createUser(['name' => 'Other Exam Student', 'email' => 'other-exam@example.test', 'password' => 'test-password', 'status' => 'active', 'email_verified_at' => now()]);
+        $attempt = ExamAttempt::query()->create(['user_id' => $owner->id, 'exam_subject_id' => $subject->id, 'mode' => 'timed', 'duration_seconds' => 1800, 'status' => 'in_progress', 'started_at' => now(), 'deadline_at' => now()->addMinutes(30)]);
+        $this->actingAs($other)->get(route('mock-exams.attempts.show', $attempt))->assertNotFound();
     }
 
     private function createUser(array $attributes): User

@@ -74,8 +74,11 @@ class StudentWorkspaceController
             ]);
         }
 
+        if ($section === 'mock-exams') {
+            return redirect()->route('mock-exams.index');
+        }
+
         $sections = [
-            'mock-exams' => ['Mock exams', 'Timed practice papers are being prepared for the first ExamPilot release.'],
             'ai-tutor' => ['AI tutor', 'Question explanations and guided study support will appear here when this feature is available.'],
             'study-resources' => ['Study resources', 'Reviewed study notes and revision resources will be listed here.'],
             'progress' => ['Progress', 'Your practice history and subject progress will appear here after you complete practice sessions.'],
