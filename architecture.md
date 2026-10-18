@@ -55,7 +55,7 @@ This document describes the proposed technical architecture for ExamPilot, an AI
 | Authentication | Laravel-supported email authentication; require verified email for student workspace access |
 | Authorisation | Policies, gates, and role/permission checks |
 | API | Versioned JSON API for PWA sync and integrations where needed |
-| Examination content API | ALOC API, called only by Laravel server-side adapters |
+| Examination content APIs | Multiple approved APIs behind Laravel server-side adapters and a provider registry |
 | AI integration | Server-side provider adapter; no provider secrets in the browser |
 | Payments | Provider-hosted or provider-approved checkout; server-side verification |
 | Background work | Laravel queues; use a database queue initially, Redis when justified |
@@ -70,7 +70,7 @@ This document describes the proposed technical architecture for ExamPilot, an AI
 
 ### ALOC content integration
 
-ALOC is the selected external examination-content API for the initial JAMB UTME catalogue and future content-backed practice features. Integrate it through a Laravel service boundary; the browser must never call ALOC directly or receive its API key. Keep ALOC's content API distinct from ExamPilot's AI tutor provider decision: ALOC exposes its own explanation layer, but use of any separate model with ALOC-sourced material is subject to ALOC's current terms and an explicit permitted-use review.
+ExamPilot supports multiple external examination-content APIs through a Laravel provider registry and normalized question DTOs. ALOC is the first adapter, not the only source. Each enabled provider has its own adapter, credentials, rate and credit handling, pagination cursor, and attribution. Record and enforce that provider's rights for display, storage, offline use, and AI processing before using its content. The registry can search enabled providers independently; one provider failure must not discard successful results from other sources. The application layer combines those results with ExamPilot's local bank, which contains only licensed or ExamPilot-authored content that passed the editorial workflow. The browser must never call an external provider directly or receive its API key. Keep question APIs distinct from the AI tutor provider decision: use of any third-party model with source content requires explicit permission from that source.
 
 Do not bulk mirror ALOC questions into ExamPilot's permanent question bank. The published ALOC terms describe operational caching for at most 48 hours, require active paid access for commercial delivery, prohibit using ALOC responses to train, fine-tune, distill, evaluate, or benchmark third-party models, and prohibit systematic crawling. Follow user-initiated, filtered, paginated API access and store only ExamPilot-owned learner activity and the minimum ALOC identifiers/metadata needed for operation, subject to the applicable plan. Verify current plan, production base URL, endpoint schemas, and terms before production integration. The developer documentation currently lists `https://dev.aloc.com.ng/api/v1` as the base URL.
 

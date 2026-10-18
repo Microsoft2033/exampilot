@@ -8,9 +8,12 @@ return [
 
     'providers' => [
         'aloc' => [
+            'adapter' => App\Providers\PastQuestions\AlocAdapter::class,
+            'name' => env('ALOC_SOURCE_NAME', 'ALOC Station'),
             'enabled' => (bool) env('ALOC_ENABLED', false),
             'base_url' => env('ALOC_BASE_URL', 'https://dev.aloc.com.ng/api/v1'),
             'api_key' => env('ALOC_API_KEY'),
+            'attribution' => env('ALOC_ATTRIBUTION', 'Powered by ALOC API'),
         ],
     ],
 ];

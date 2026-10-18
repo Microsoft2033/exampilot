@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\PastQuestionProvider;
 use App\Models\User;
-use App\Providers\PastQuestions\AlocAdapter;
+use App\Services\Questions\PastQuestionProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,7 +17,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(PastQuestionProvider::class, AlocAdapter::class);
+        $this->app->singleton(PastQuestionProviderRegistry::class, fn ($app): PastQuestionProviderRegistry =>
+            new PastQuestionProviderRegistry($app, config('past_questions.providers', [])));
+        $this->app->bind(PastQuestionProvider::class, fn ($app): PastQuestionProvider =>
+            $app->make(PastQuestionProviderRegistry::class)->default());
     }
 
     public function boot(): void

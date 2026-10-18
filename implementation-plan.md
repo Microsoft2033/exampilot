@@ -101,7 +101,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Confirm first-launch exams and subjects.
 - [ ] Define the minimum useful content collection and target coverage.
 - [ ] Create a content-rights register: source, owner, license/permission, permitted display, offline use, and AI-processing restrictions.
-- [x] Select the initial examination-content API: ALOC. Route access through a server-side adapter; record plan, rights, retention, and AI-use restrictions before production use.
+- [x] Select ALOC as an initial examination-content API, not the exclusive source. Use a server-side provider registry and adapter per approved API; record each provider's plan, rights, retention, and AI-use restrictions before production use.
 - [ ] Confirm initial monetization: free features, paid plans, AI credits, and trial policy.
 - [ ] Select a payment provider and document its server-side verification/webhook process.
 - [ ] Select an AI tutor provider for text and, if needed, image input; review retention and training terms separately from ALOC. Do not submit ALOC-sourced content to a third-party model unless current terms expressly permit that use.

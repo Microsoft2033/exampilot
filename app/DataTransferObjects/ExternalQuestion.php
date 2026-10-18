@@ -16,5 +16,7 @@ final readonly class ExternalQuestion
         public ?int $year,
         public ?string $passage = null,
         public ?string $country = null,
+        public ?string $sourceName = null,
+        public ?string $attribution = null,
     ) {}
 }

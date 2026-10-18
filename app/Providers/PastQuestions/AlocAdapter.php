@@ -100,6 +100,8 @@ final class AlocAdapter implements PastQuestionProvider
                 year: is_numeric($item['year'] ?? null) ? (int) $item['year'] : null,
                 passage: is_string($item['section'] ?? null) ? $item['section'] : null,
                 country: is_string($item['country'] ?? null) ? $item['country'] : null,
+                sourceName: config('past_questions.providers.aloc.name', 'ALOC Station'),
+                attribution: config('past_questions.providers.aloc.attribution'),
             );
         }
 

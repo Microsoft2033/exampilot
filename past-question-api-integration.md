@@ -1,26 +1,30 @@
 # ExamPilot — ALOC Past Question API Integration
 
-**Status:** Initial ALOC adapter implemented; import workflow not yet enabled  
-**Goal:** Use ALOC as ExamPilot's initial external examination-content API through a Laravel adapter, while keeping the application boundary replaceable if a future provider is approved.  
+**Status:** ALOC adapter and multi-provider registry implemented; student-facing federated search and import workflow not yet enabled
+**Goal:** Support multiple approved external examination-content providers through Laravel adapters, alongside ExamPilot's own licensed and authored question bank. ALOC is the first adapter, not the exclusive source.
 **Stack:** Laravel, PHP, MySQL, Laravel HTTP client, queues and scheduled jobs.
 
 > **Rights warning:** An API key is technical access, not automatically permission to store, redistribute, download offline, or process content with AI. Obtain written confirmation of the rights for each intended use before production imports.
 
 ## 1. Decision
 
-ALOC Station is the selected initial question-content API. Laravel calls ALOC from a server-side adapter and normalizes its response into ExamPilot DTOs. The student browser must never call ALOC directly or receive its API key. The provider abstraction remains so another provider can be evaluated later, but ALOC is the only configured provider for this release.
+ALOC Station is the first configured external question API. Laravel calls each provider through a server-side adapter and normalizes responses into shared ExamPilot DTOs. The provider registry can search enabled providers independently, preserving each provider's cursor and reporting a provider failure without discarding other providers' results. Add a new adapter and provider configuration for every additional API; do not put provider-specific HTTP or rights assumptions in the shared question workflow. The student browser must never call a provider directly or receive its API key.
+
+External API sources and ExamPilot's local question bank are distinct source types. Licensed imports and ExamPilot-authored questions are stored and reviewed in the local bank through the content workflow. API responses remain provider-owned and may be served or cached only as permitted by that provider's current plan and terms. Keep source identity, attribution, and permitted use visible to the application for every question.
 
 Benefits:
-- Switch providers without rewriting the question bank.
+- Add or replace API providers without changing the common question DTO or student-facing workflow.
+- Search multiple enabled providers and preserve source-specific pagination.
+- Combine API results with ExamPilot's rights-cleared local question bank at the application boundary.
 - Compare coverage by exam, subject and year.
-- Stage and review imports before publication.
+- Stage only rights-cleared content for local editorial review and publication.
 - Keep vendor API keys server-side.
 - Track request costs, quotas, failures and data quality.
 - Avoid duplicate imports.
 - Apply rights checks consistently.
 - Support live-only retrieval when a provider does not permit permanent storage.
 
-Never call a vendor API directly from the student browser. Students should normally access ExamPilot's own approved question-bank API.
+Never call a vendor API directly from the student browser. Students should access ExamPilot's application layer, which can combine approved local-bank results with provider results while respecting each source's terms.
 
 ## 2. Selected provider: ALOC Station
 

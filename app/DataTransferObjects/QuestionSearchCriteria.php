@@ -14,15 +14,15 @@ final readonly class QuestionSearchCriteria
         public int $limit = 20,
     ) {
         if ($examType === null && $subject === null && $year === null) {
-            throw new InvalidArgumentException('At least one ALOC question filter is required.');
+            throw new InvalidArgumentException('Select an exam, subject, or year to search for questions.');
         }
 
         if ($limit < 1 || $limit > 50) {
             throw new InvalidArgumentException('Question limit must be between 1 and 50.');
         }
 
-        if ($year !== null && ($year < 1990 || $year > 2030)) {
-            throw new InvalidArgumentException('Question year must be between 1990 and 2030.');
+        if ($year !== null && ($year < 1900 || $year > 2100)) {
+            throw new InvalidArgumentException('Question year must be between 1900 and 2100.');
         }
     }
 }

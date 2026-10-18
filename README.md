@@ -1,6 +1,6 @@
 # ExamPilot
 
-ExamPilot is a mobile-first examination preparation platform for Nigerian learners. Its first release focuses on a trusted question library, practice, answer review, and progress tracking. Question content will be published only after source, verification, and rights checks.
+ExamPilot is a mobile-first examination preparation platform for Nigerian learners. Its first release focuses on a trusted question library, practice, answer review, and progress tracking. The architecture supports multiple approved API providers alongside licensed imports and ExamPilot-authored material. ALOC is the first implemented API adapter. Content is published only after source, verification, and rights checks.
 
 ## Stack
 
