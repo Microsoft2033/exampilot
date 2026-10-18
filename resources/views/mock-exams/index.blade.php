@@ -6,7 +6,9 @@
     <div class="page-heading admin-heading"><div><h1>Mock exams</h1><p>Build a timed paper for your examination and subject.</p></div></div>
     <section class="panel admin-form practice-picker">
         <div class="panel-heading"><div><h2>Set up a paper</h2><p>Questions are fetched when you start. Your answers save as you go, and the timer starts immediately.</p></div></div>
-        @if($activeSourceCount === 0)
+        @if(! $canStartMockExam)
+            <div class="admin-empty"><strong>A plan is required to start a timed mock exam</strong><span>Choose an available plan that includes mock exams. You can continue practising individual questions for free.</span><a class="primary-button" href="{{ route('billing.entitlements') }}">View plans</a></div>
+        @elseif($activeSourceCount === 0)
             <div class="admin-empty"><strong>Timed mock exams are temporarily unavailable</strong><span>Question providers are not currently configured.</span></div>
         @else
             <form method="POST" action="{{ route('mock-exams.attempts.start') }}" class="admin-form">

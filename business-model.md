@@ -65,6 +65,8 @@ ExamPilot should provide:
 
 ## 4. Product packaging
 
+**Confirmed initial access boundary:** Basic past-question practice remains free. Starting a timed mock exam requires an active plan entitlement with the key `mock_exams`. A learner who starts an exam while entitled can finish, submit, and review that attempt if the entitlement expires during the session. Exact free usage limits, detailed analytics access, and product prices remain undecided.
+
 ### 4.1 Free tier
 
 Purpose: let learners experience real value, build trust, and discover the features they need.

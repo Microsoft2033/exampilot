@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\DataTransferObjects\ExternalQuestion;
 use App\DataTransferObjects\QuestionSearchCriteria;
+use App\Services\Billing\EntitlementService;
 use App\Services\Questions\PastQuestionProviderRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,18 +15,24 @@ use Illuminate\View\View;
 
 final class MockExamController
 {
-    public function index(): View
+    public function index(Request $request, EntitlementService $entitlements): View
     {
         $providerDefinitions = config('past_questions.providers', []);
         $activeSourceCount = collect($providerDefinitions)->filter(static fn (array $definition): bool => (bool) ($definition['enabled'] ?? false)
             && (bool) ($definition['rights_approved'] ?? false)
             && filled($definition['api_key'] ?? null))->count();
 
-        return view('mock-exams.index', compact('activeSourceCount'));
+        $canStartMockExam = $entitlements->allows($request->user(), 'mock_exams');
+
+        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam'));
     }
 
-    public function start(Request $request, PastQuestionProviderRegistry $providers): RedirectResponse
+    public function start(Request $request, PastQuestionProviderRegistry $providers, EntitlementService $entitlements): RedirectResponse
     {
+        if (! $entitlements->allows($request->user(), 'mock_exams')) {
+            return redirect()->route('billing.entitlements')->with('status', 'Timed mock exams require an active plan that includes mock exams. Basic question practice remains free.');
+        }
+
         $data = $request->validate([
             'exam_type' => ['required', 'string', 'in:jamb,waec,neco,post_utme,university'],
             'subject' => ['required', 'string', 'max:80'],
