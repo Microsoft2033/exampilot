@@ -47,5 +47,5 @@
             @endforelse
         </div>
     </section>
-    <p class="workspace-disclaimer">ExamPilot is an independent study platform. Examination content is added only after source and usage-rights review.</p>
+    <!-- <p class="workspace-disclaimer">ExamPilot is an independent study platform. Examination content is added only after source and usage-rights review.</p> -->
 @endsection

@@ -68,7 +68,7 @@
                         </article>
                     @endforeach
                 </div>
-                <p class="landing-catalogue-note">Exam availability depends on the reviewed subjects currently in our catalogue. More preparation paths are on the way.</p>
+                <!-- <p class="landing-catalogue-note">Exam availability depends on the reviewed subjects currently in our catalogue. More preparation paths are on the way.</p> -->
             </div>
         </section>
         <section class="landing-how" id="how-it-works">
@@ -82,7 +82,7 @@
             </div>
         </section>
     </main>
-    <footer class="footer" id="about"><div class="shell footer-inner"><span>© {{ date('Y') }} ExamPilot · Study smarter. Score higher.</span><span>Independent study support. No examination body endorsement is implied.</span></div></footer>
+    <footer class="footer" id="about"><div class="shell footer-inner"><span>© {{ date('Y') }} ExamPilot · Study smarter. Score higher.</span></div></footer>
     @include('components.feedback-popup')
 </body>
 </html>

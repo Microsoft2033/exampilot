@@ -41,7 +41,7 @@ final class GrantLocalAiTutorAccess extends Command
 
             $credits->grant(
                 $user,
-                5,
+                15,
                 'local-ai-starter',
                 'local_dev',
                 (string) $user->id,
