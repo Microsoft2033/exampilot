@@ -51,7 +51,7 @@ return new class extends Migration
             $table->string('consent_type', 80);
             $table->string('document_version', 40);
             $table->boolean('granted');
-            $table->timestamp('recorded_at');
+            $table->dateTime('recorded_at');
             $table->timestamps();
             $table->index(['user_id', 'consent_type', 'recorded_at']);
         });

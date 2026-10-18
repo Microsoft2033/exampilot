@@ -77,7 +77,7 @@ return new class extends Migration
             $table->boolean('signature_valid');
             $table->string('processing_status', 24)->default('received');
             $table->char('payload_hash', 64);
-            $table->timestamp('received_at');
+            $table->dateTime('received_at');
             $table->timestamp('processed_at')->nullable();
             $table->string('failure_code', 80)->nullable();
             $table->timestamps();

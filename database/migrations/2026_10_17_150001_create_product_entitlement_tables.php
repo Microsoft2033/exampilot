@@ -28,7 +28,7 @@ return new class extends Migration
             $table->string('billing_interval', 20)->nullable();
             $table->unsignedSmallInteger('interval_count')->nullable();
             $table->boolean('is_active')->default(false);
-            $table->timestamp('effective_from');
+            $table->dateTime('effective_from');
             $table->timestamp('effective_until')->nullable();
             $table->timestamps();
             $table->index(['product_id', 'currency', 'is_active']);

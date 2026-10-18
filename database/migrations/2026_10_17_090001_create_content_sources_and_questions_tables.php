@@ -95,7 +95,7 @@ return new class extends Migration
             $table->foreignId('source_id')->nullable()->constrained('content_sources')->restrictOnDelete();
             $table->timestamps();
 
-            $table->index(['question_version_id', 'verification_status']);
+            $table->index(['question_version_id', 'verification_status'], 'qak_version_verification_idx');
             $table->index(['source_id', 'verification_status']);
         });
 
@@ -111,7 +111,7 @@ return new class extends Migration
             $table->timestamp('reviewed_at')->nullable();
             $table->timestamps();
 
-            $table->index(['question_version_id', 'verification_status']);
+            $table->index(['question_version_id', 'verification_status'], 'qex_version_verification_idx');
         });
 
         Schema::create('question_reviews', function (Blueprint $table): void {
@@ -122,7 +122,7 @@ return new class extends Migration
             $table->string('review_type', 32);
             $table->string('decision', 24);
             $table->text('comments')->nullable();
-            $table->timestamp('reviewed_at');
+            $table->dateTime('reviewed_at');
             $table->timestamp('created_at')->useCurrent();
 
             $table->index(['question_id', 'review_type', 'reviewed_at']);

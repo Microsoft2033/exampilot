@@ -17,7 +17,7 @@ return new class extends Migration
             $table->json('filters')->nullable();
             $table->unsignedInteger('question_count');
             $table->string('status', 24)->default('in_progress');
-            $table->timestamp('started_at');
+            $table->dateTime('started_at');
             $table->timestamp('submitted_at')->nullable();
             $table->timestamps();
             $table->index(['user_id', 'status', 'created_at']);

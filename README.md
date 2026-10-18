@@ -7,12 +7,12 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
 - Laravel 13 and PHP 8.3 or newer
 - Blade-rendered pages
 - Tailwind CSS and Alpine.js via Vite
-- SQLite for local development; MySQL/InnoDB for deployment
+- MySQL/InnoDB for local development and deployment
 - App timezone: `Africa/Lagos`
 
 ## Local setup
 
-1. Install PHP 8.3+, Composer, Node.js, and npm.
+1. Install PHP 8.3+ with `pdo_mysql`, Composer, Node.js, npm, and MySQL 8.0+ (or a compatible MariaDB release).
 2. Install PHP dependencies with `composer install`.
 3. Copy `.env.example` to `.env` if it does not exist, then generate an application key:
 
@@ -21,14 +21,14 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
    php artisan key:generate
    ```
 
-4. Create the local SQLite database and install the current catalogue schema and metadata:
+4. Create the `exampilot` database in MySQL, then install the current schema and starter catalogue metadata:
 
    ```powershell
-   New-Item -ItemType File database/database.sqlite
+   mysql -u root -p -e "CREATE DATABASE exampilot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
    php artisan migrate --seed
    ```
 
-   The starter seeder adds JAMB UTME, English Language, and Mathematics metadata; it does not include past-question content.
+   Set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` to match your MySQL server. The starter seeder adds JAMB UTME, English Language, and Mathematics metadata; it does not include past-question content. Existing SQLite data in `database/database.sqlite` is left untouched and is not copied automatically.
 5. Install frontend dependencies and build assets:
 
    ```powershell

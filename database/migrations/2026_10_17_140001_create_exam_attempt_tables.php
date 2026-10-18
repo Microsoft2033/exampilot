@@ -17,8 +17,8 @@ return new class extends Migration
             $table->string('mode', 24)->default('timed');
             $table->unsignedInteger('duration_seconds');
             $table->string('status', 24)->default('in_progress');
-            $table->timestamp('started_at');
-            $table->timestamp('deadline_at');
+            $table->dateTime('started_at');
+            $table->dateTime('deadline_at');
             $table->timestamp('submitted_at')->nullable();
             $table->decimal('score', 9, 2)->nullable();
             $table->decimal('max_score', 9, 2)->nullable();
