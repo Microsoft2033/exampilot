@@ -7,8 +7,9 @@ use App\Models\ExamBody;
 use App\Models\PracticeResponse;
 use App\Models\PracticeSession;
 use App\Models\Subject;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class StudentWorkspaceController
@@ -39,7 +40,7 @@ class StudentWorkspaceController
         ]);
     }
 
-    public function section(Request $request, string $section): View
+    public function section(Request $request, string $section): View|RedirectResponse
     {
         if ($section === 'ai-tutor') {
             return redirect()->route('ai-tutor.index');
