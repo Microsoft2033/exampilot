@@ -10,6 +10,19 @@
     @if (session('status'))<div class="ai-tutor-notice">{{ session('status') }}</div>@endif
     @if ($errors->has('ai'))<div class="ai-tutor-error" role="alert">{{ $errors->first('ai') }}</div>@endif
 
+    @isset($questionPreview)
+        <section class="panel ai-image-ocr-preview">
+            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">OCR</span><div><h2>Review the recognized question</h2><p>Tesseract can misread text, symbols, and diagrams. Correct the text before sending it to the tutor.</p></div></div>
+            <form method="POST" action="{{ route('ai-tutor.question') }}" class="ai-tutor-form">
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                <label for="question-preview">Recognized question</label>
+                <textarea id="question-preview" name="question" rows="8" maxlength="7000" required>{{ $questionPreview }}</textarea>
+                <div class="ai-tutor-submit-row"><span>{{ $creditCost }} credit per solution Â· {{ number_format($creditBalance) }} available</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Solve this question</button></div>
+            </form>
+        </section>
+    @endisset
+
     <div class="ai-tutor-layout">
         <section class="panel ai-tutor-form-panel">
             <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">✦</span><div><h2>{{ isset($conversation) ? ($conversation->mode === 'question_solver' ? 'Question solver' : $conversation->topic) : 'Learn a topic' }}</h2><p>{{ isset($conversation) ? 'Continue this conversation with your tutor.' : 'Tell your tutor what you are studying.' }}</p></div></div>
@@ -54,7 +67,8 @@
                     <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Start learning</button>
                 </div>
             </form>
-            <details class="ai-question-solver-entry">
+            @unless (isset($questionPreview))
+            <details class="ai-question-solver-entry" @if (old('question')) open @endif>
                 <summary>Solve a specific exam question</summary>
                 <p>Paste the full question, including answer options when available. The tutor will explain its reasoning.</p>
                 <form method="POST" action="{{ route('ai-tutor.question') }}" class="ai-tutor-form">
@@ -69,6 +83,18 @@
                     </div>
                 </form>
             </details>
+            <details class="ai-question-solver-entry" @if ($errors->has('image')) open @endif>
+                <summary>Upload a question image</summary>
+                <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract will read it first so you can review and correct the text before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
+                <form method="POST" action="{{ route('ai-tutor.question.image') }}" enctype="multipart/form-data" class="ai-tutor-form">
+                    @csrf
+                    <label for="question-image">Question image</label>
+                    <input id="question-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required @disabled(!$aiEnabled)>
+                    @error('image')<span class="field-error">{{ $message }}</span>@enderror
+                    <div class="ai-tutor-submit-row"><span>OCR preview is free; solving uses {{ $creditCost }} credit.</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Read image with OCR</button></div>
+                </form>
+            </details>
+            @endunless
             @endisset
             <p class="ai-tutor-disclaimer">Lessons are AI-generated learning support and may contain mistakes. Check important information with your teacher or approved study materials.</p>
         </section>

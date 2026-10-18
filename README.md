@@ -46,6 +46,17 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
 
 The landing page is available at `http://localhost:8000`. Laravel's `/up` endpoint provides the framework health response. Do not place real provider credentials or student data in development.
 
+## Image question OCR
+
+Image-based question solving uses the Tesseract command-line OCR engine to extract text before an AI credit is used. Install Tesseract on the application server with the English language data, then set `TESSERACT_BINARY` in `.env` to `tesseract` when it is on `PATH`, or to the full executable path. For example, on Windows:
+
+```dotenv
+TESSERACT_BINARY="C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
+TESSERACT_LANGUAGE=eng
+```
+
+Check the installation with `tesseract --version` and `tesseract --list-langs`. Uploaded images are processed from the temporary upload and are not saved as question assets. Students can edit the OCR text before submitting it to Gemini. Tesseract may misread diagrams, handwriting, and complex equations; ask students to check the recognized text. See the [official Tesseract documentation](https://github.com/tesseract-ocr/tesseract#running-tesseract) for installation and command usage.
+
 New email and password accounts verify their email with a six-digit code that expires after 10 minutes. Codes are stored as hashes, allow up to five attempts, and can be resent once per minute. Social accounts with provider-verified email addresses are verified by the provider. Passwords must contain at least six characters. The example mailer writes email to Laravel's log; configure a real mail transport in `.env` to deliver codes to inboxes.
 
 ## Google and Apple sign-in

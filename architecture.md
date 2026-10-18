@@ -292,6 +292,8 @@ Core entities:
 - `ai_feedback_reports`
 - `ai_prompt_versions` where prompt governance is needed
 
+For image-based question solving, use Tesseract OCR on the server to extract text from a validated temporary upload. Show the recognized text for learner correction before submitting it to the AI provider or charging AI credits. Do not retain the uploaded image after OCR. Treat diagrams, handwriting, and complex equations as OCR limitations and let the learner add a text description.
+
 Do not store complete conversations indefinitely by default. Define retention, deletion, and access rules. Avoid placing question text, uploaded images, or student identifiers into general analytics logs.
 
 ### 5.6 Billing and entitlements

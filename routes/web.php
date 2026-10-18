@@ -54,6 +54,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/ai-tutor', [AiTutorController::class, 'index'])->name('ai-tutor.index');
         Route::post('/ai-tutor/topic', [AiTutorController::class, 'teach'])->middleware('throttle:ai-tutor')->name('ai-tutor.topic');
         Route::post('/ai-tutor/question', [AiTutorController::class, 'solveQuestion'])->middleware('throttle:ai-tutor')->name('ai-tutor.question');
+        Route::post('/ai-tutor/question/image', [AiTutorController::class, 'previewQuestionImage'])->middleware('throttle:ai-tutor')->name('ai-tutor.question.image');
         Route::get('/ai-tutor/conversations/{conversation}', [AiTutorController::class, 'show'])->name('ai-tutor.conversations.show');
         Route::post('/ai-tutor/conversations/{conversation}/messages', [AiTutorController::class, 'reply'])->middleware('throttle:ai-tutor')->name('ai-tutor.conversations.reply');
         Route::post('/ai-tutor/feedback', [AiTutorController::class, 'feedback'])->middleware('throttle:ai-tutor')->name('ai-tutor.feedback');

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\AiTutorProviderException;
+use App\Exceptions\QuestionOcrException;
 use App\Models\CreditAccount;
 use App\Models\CreditLedgerEntry;
 use App\Models\AiFeedbackReport;
 use App\Models\AiRequest;
 use App\Models\AiTutorConversation;
 use App\Services\Ai\TopicTutorService;
+use App\Services\Ai\QuestionOcrService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -87,6 +89,26 @@ final class AiTutorController
         ]);
 
         return redirect()->route('ai-tutor.conversations.show', $conversation);
+    }
+
+    public function previewQuestionImage(Request $request, QuestionOcrService $ocr): View|RedirectResponse
+    {
+        $validated = $request->validate([
+            'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=5000,max_height=5000'],
+        ]);
+
+        try {
+            $questionPreview = $ocr->extract($validated['image']);
+        } catch (QuestionOcrException $exception) {
+            report($exception);
+
+            return redirect()->route('ai-tutor.index')->withErrors(['image' => $exception->getMessage()]);
+        }
+
+        return view('workspace.ai-tutor', $this->viewData($request) + [
+            'questionPreview' => $questionPreview,
+            'idempotencyKey' => (string) Str::uuid(),
+        ]);
     }
 
     public function show(Request $request, AiTutorConversation $conversation): View
