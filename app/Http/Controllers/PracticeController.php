@@ -13,40 +13,6 @@ use Illuminate\View\View;
 
 class PracticeController
 {
-    public function index(Request $request, PracticeSessionService $practice): View
-    {
-        $examSubjects = ExamSubject::query()->where('status', 'active')
-            ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
-            ->whereHas('subject', fn ($query) => $query->where('status', 'active'))
-            ->with(['exam.examBody', 'subject'])->get()
-            ->sortBy(fn (ExamSubject $item) => $item->exam->examBody->code.' '.$item->exam->code.' '.$item->subject->name);
-        $years = ExamYear::query()->orderByDesc('year')->get();
-        $selectedSubjectId = $request->integer('exam_subject_id') ?: null;
-        $selectedYearId = $request->integer('exam_year_id') ?: null;
-        $selectedTopicId = $request->integer('topic_id') ?: null;
-        $selectedQuestionType = $request->query('question_type') === 'single_choice' ? 'single_choice' : null;
-        $search = mb_substr(trim((string) $request->query('q', '')), 0, 120);
-        $selectedExamSubject = $selectedSubjectId ? $examSubjects->firstWhere('id', $selectedSubjectId) : null;
-        $topics = $selectedExamSubject
-            ? Topic::query()->where('subject_id', $selectedExamSubject->subject_id)->where('status', 'active')->orderBy('sort_order')->orderBy('name')->get()
-            : collect();
-        if ($selectedTopicId && ! $topics->contains('id', $selectedTopicId)) {
-            $selectedTopicId = null;
-        }
-        $questionTypes = $selectedSubjectId
-            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, null, $search)->select('question_type')->distinct()->pluck('question_type')
-            : collect();
-        $availableCount = $selectedSubjectId
-            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, $selectedQuestionType, $search)->count()
-            : null;
-        $results = $selectedSubjectId
-            ? $practice->availableQuestions($selectedSubjectId, $selectedYearId, $selectedTopicId, $selectedQuestionType, $search)
-                ->with(['examYear', 'topics', 'currentVersion'])->latest()->paginate(10)->withQueryString()
-            : null;
-
-        return view('practice.index', compact('examSubjects', 'years', 'topics', 'questionTypes', 'selectedSubjectId', 'selectedYearId', 'selectedTopicId', 'selectedQuestionType', 'search', 'availableCount', 'results'));
-    }
-
     public function start(Request $request, PracticeSessionService $practice): RedirectResponse
     {
         $data = $request->validate([

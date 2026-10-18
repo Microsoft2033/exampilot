@@ -1,11 +1,11 @@
 @extends('layouts.workspace')
 
-@section('title', $submitted ? 'Practice results' : 'Partner question practice')
+@section('title', $submitted ? 'Practice results' : 'Question practice')
 
 @section('content')
     <div class="page-heading admin-heading">
-        <div><h1>{{ $submitted ? 'Practice results' : 'Partner question practice' }}</h1><p>{{ $providerName }}@if($attribution) · {{ $attribution }}@endif</p></div>
-        <a class="admin-outline-button" href="{{ route('practice.external') }}">Back to partner search</a>
+        <div><h1>{{ $submitted ? 'Practice results' : 'Question practice' }}</h1><p>{{ count($questions) }} questions in this set</p></div>
+        <a class="admin-outline-button" href="{{ route('practice.index') }}">Back to question search</a>
     </div>
     @if(session('status'))<div class="admin-empty" role="status">{{ session('status') }}</div>@endif
 
@@ -15,7 +15,7 @@
         <p class="practice-rights-note">Choose your answers and submit when you are ready. Your score is calculated on the server.</p>
     @endif
 
-    <form class="practice-questions external-attempt-questions" method="POST" action="{{ route('practice.external.attempts.submit', $attemptId) }}">
+    <form class="practice-questions external-attempt-questions" method="POST" action="{{ route('practice.attempts.submit', $attemptId) }}">
         @csrf
         @foreach($questions as $index => $question)
             <article class="panel practice-question-card external-attempt-card">
@@ -36,6 +36,7 @@
                         </label>
                     @endforeach
                 </div>
+                @if($question['attribution'])<small class="external-attribution">@if($question['attribution_url'])<a href="{{ $question['attribution_url'] }}" target="_blank" rel="noopener noreferrer">{{ $question['attribution'] }}</a>@else{{ $question['attribution'] }}@endif</small>@endif
                 @if($submitted && filled($question['explanation']))<div class="practice-explanation"><strong>Explanation</strong><div>{{ strip_tags($question['explanation']) }}</div></div>@endif
                 @if($submitted && ! $question['is_correct'] && ! $question['selected'])<p class="practice-unanswered">No answer selected. The verified answer is highlighted above.</p>@endif
             </article>
@@ -45,5 +46,5 @@
             <div class="practice-submit-row"><span>{{ count($questions) }} scored questions. You can submit with unanswered questions.</span><button class="primary-button" type="submit">Submit answers</button></div>
         @endunless
     </form>
-    <p class="practice-rights-note">The answer key returned by {{ $providerName }} is accepted as the verified answer for this practice attempt. This temporary attempt expires automatically.</p>
+    <p class="practice-rights-note">The verified answer key is used for scoring. This temporary attempt expires automatically.</p>
 @endsection

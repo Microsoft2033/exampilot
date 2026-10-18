@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading dashboard-heading">
-        <div><h1>Good morning, {{ explode(' ', auth()->user()->name)[0] }} <span aria-hidden="true">☀</span></h1><p>Choose a subject and build a steady study routine.</p></div>
+        <div><h1>Good morning, {{ explode(' ', auth()->user()->name)[0] }} <span aria-hidden="true">☀</span></h1><p>Find questions for your next study session.</p></div>
         <span class="today-chip">{{ now()->format('D, j M') }}</span>
     </div>
 
@@ -22,7 +22,7 @@
     <section class="quick-section">
         <div class="section-title-row"><div><h2>Quick access</h2><p>Pick up where your preparation starts.</p></div><a href="{{ route('exams.index') }}">Browse all </a></div>
         <div class="quick-grid">
-            <a class="quick-card" href="{{ route('practice.index') }}"><span class="quick-icon blue">▣</span><strong>Past questions</strong><span>Find a reviewed set and start practicing.</span><b>Find questions </b></a>
+            <a class="quick-card" href="{{ route('practice.index') }}"><span class="quick-icon blue">▣</span><strong>Past questions</strong><span>Search questions and practise what you find.</span><b>Find questions </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'mock-exams') }}"><span class="quick-icon orange">◷</span><strong>Mock exams</strong><span>Timed practice is being prepared.</span><b>View details </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'ai-tutor') }}"><span class="quick-icon purple">✧</span><strong>AI tutor</strong><span>Guided explanations are coming soon.</span><b>View details </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'study-resources') }}"><span class="quick-icon green">▧</span><strong>Study resources</strong><span>Notes and revision guides will live here.</span><b>View details </b></a>

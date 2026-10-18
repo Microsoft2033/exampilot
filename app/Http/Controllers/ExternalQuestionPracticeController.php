@@ -17,29 +17,31 @@ final class ExternalQuestionPracticeController
     {
         $data = $request->validate([
             'search_id' => ['required', 'uuid'],
-            'provider' => ['required', 'string', 'alpha_dash', 'max:40'],
         ]);
 
         $userId = (int) $request->user()->id;
         $search = Cache::get($this->searchCacheKey($userId, $data['search_id']));
         if (! is_array($search) || ($search['user_id'] ?? null) !== $userId) {
-            return redirect()->route('practice.external')->withErrors(['external' => 'This search expired. Run it again to start a practice set.']);
+            return redirect()->route('practice.index')->withErrors(['external' => 'This search expired. Run it again to start a practice set.']);
         }
 
-        $providerResult = $search['providers'][$data['provider']] ?? null;
-        if (! $providerResult instanceof ProviderFetchResult) {
-            return redirect()->route('practice.external')->withErrors(['external' => 'These provider results are no longer available. Run the search again.']);
+        $questions = [];
+        foreach ($search['providers'] ?? [] as $providerResult) {
+            if (! $providerResult instanceof ProviderFetchResult) {
+                continue;
+            }
+            array_push($questions, ...array_filter(
+                $providerResult->questions,
+                static fn (mixed $question): bool => $question instanceof ExternalQuestion
+                    && $question->correctOption !== null
+                    && array_key_exists($question->correctOption, $question->options),
+            ));
         }
-        $questions = array_values(array_filter(
-            $providerResult->questions,
-            static fn (mixed $question): bool => $question instanceof ExternalQuestion
-                && $question->correctOption !== null
-                && array_key_exists($question->correctOption, $question->options),
-        ));
+        $questions = array_values($questions);
 
         if ($questions === []) {
-            return redirect()->route('practice.external')->withErrors([
-                'external' => 'This provider did not return questions with answer keys that can be scored.',
+            return redirect()->route('practice.index')->withErrors([
+                'external' => 'No questions with answer keys are available for this practice set.',
             ]);
         }
 
@@ -47,9 +49,6 @@ final class ExternalQuestionPracticeController
         $attemptKey = $this->attemptCacheKey($userId, $attemptId);
         Cache::put($attemptKey, [
             'user_id' => $userId,
-            'provider' => $data['provider'],
-            'provider_name' => (string) config("past_questions.providers.{$data['provider']}.name", ucfirst($data['provider'])),
-            'attribution' => $questions[0]->attribution,
             'questions' => $questions,
             'submitted' => false,
             'answers' => [],
@@ -57,14 +56,14 @@ final class ExternalQuestionPracticeController
             'results' => [],
         ], now()->addMinutes((int) config('past_questions.external_attempt_cache_minutes', 120)));
 
-        return redirect()->route('practice.external.attempts.show', $attemptId);
+        return redirect()->route('practice.attempts.show', $attemptId);
     }
 
     public function show(Request $request, string $attempt): View|RedirectResponse
     {
         $data = $this->attempt($request, $attempt);
         if ($data === null) {
-            return redirect()->route('practice.external')->with('status', 'This practice attempt expired. Start a new search to continue.');
+            return redirect()->route('practice.index')->with('status', 'This practice attempt expired. Start a new search to continue.');
         }
         $questions = array_map(static function (ExternalQuestion $question, int $index) use ($data): array {
             $row = [
@@ -72,6 +71,8 @@ final class ExternalQuestionPracticeController
                 'options' => $question->options,
                 'passage' => $question->passage,
                 'image_url' => $question->imageUrl,
+                'attribution' => $question->attribution,
+                'attribution_url' => $question->provider === 'aloc' && filled($question->attribution) ? 'https://aloc.com.ng' : null,
                 'selected' => $data['answers'][$index] ?? null,
             ];
 
@@ -86,8 +87,6 @@ final class ExternalQuestionPracticeController
 
         return view('practice.external-attempt', [
             'attemptId' => $attempt,
-            'providerName' => $data['provider_name'],
-            'attribution' => $data['attribution'],
             'questions' => $questions,
             'submitted' => $data['submitted'],
             'score' => $data['score'],
@@ -98,7 +97,7 @@ final class ExternalQuestionPracticeController
     {
         $data = $this->attempt($request, $attempt);
         if ($data === null) {
-            return redirect()->route('practice.external')->with('status', 'This practice attempt expired. Start a new search to continue.');
+            return redirect()->route('practice.index')->with('status', 'This practice attempt expired. Start a new search to continue.');
         }
         abort_if($data['submitted'], 409, 'This practice attempt has already been submitted.');
 
@@ -132,7 +131,7 @@ final class ExternalQuestionPracticeController
             now()->addMinutes((int) config('past_questions.external_attempt_cache_minutes', 120)),
         );
 
-        return redirect()->route('practice.external.attempts.show', $attempt)->with('success', 'Your answers have been scored. Review the verified answers below.');
+        return redirect()->route('practice.attempts.show', $attempt)->with('success', 'Your answers have been scored. Review the verified answers below.');
     }
 
     /** @return array<string, mixed>|null */

@@ -8,7 +8,7 @@
             <a class="breadcrumb" href="{{ route('exams.index') }}">Examinations <span aria-hidden="true">/</span> {{ $examBody->code }} <span aria-hidden="true">/</span> {{ $exam->code }}</a>
 
             <h1>{{ $exam->name }}</h1>
-            <p>Start with a subject. We’ll add practice sets when there is reviewed content that is cleared for use.</p>
+            <p>Choose a subject to search for available practice questions.</p>
             <p class="independent-note">ExamPilot is an independent study platform and is not affiliated with or endorsed by {{ $examBody->name }}.</p>
         </div>
     </section>
@@ -26,12 +26,13 @@
                             <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject->name, 0, 1)) }}</span>
                             <h3>{{ $subject->name }}</h3>
                             <p>{{ $subject->description }}</p>
-                            <a class="subject-status" href="{{ route('practice.index', ['exam_subject_id' => $examSubject->id]) }}">Browse available practice</a>
+                            @php($practiceExamType = match (strtolower($examBody->code)) { 'jamb', 'utme' => 'jamb', 'waec', 'wassce' => 'waec', 'neco' => 'neco', default => null })
+                            <a class="subject-status" href="{{ route('practice.index', array_filter(['exam_type' => $practiceExamType, 'subject' => $subject->name])) }}">Browse available practice</a>
                         </article>
                     @endforeach
                 </div>
             @endif
-            <div class="rights-note"><strong>Content review in progress</strong><span>Past-question material and answer keys will be shown only after accuracy, source, and usage rights have been checked.</span></div>
+            <div class="rights-note"><strong>Question availability depends on connected sources</strong><span>Available subjects and years may vary by examination.</span></div>
         </div>
     </section>
 @endsection
