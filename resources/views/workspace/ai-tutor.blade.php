@@ -12,7 +12,7 @@
 
     <div class="ai-tutor-layout">
         <section class="panel ai-tutor-form-panel">
-            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">✦</span><div><h2>Learn a topic</h2><p>Tell your tutor what you are studying.</p></div></div>
+            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">✦</span><div><h2>{{ isset($conversation) ? ($conversation->mode === 'question_solver' ? 'Question solver' : $conversation->topic) : 'Learn a topic' }}</h2><p>{{ isset($conversation) ? 'Continue this conversation with your tutor.' : 'Tell your tutor what you are studying.' }}</p></div></div>
             @if (!$aiEnabled)
                 <div class="ai-tutor-notice" role="status">The AI Tutor is currently unavailable while Gemini is being configured. Your request will not be sent.</div>
             @endif
@@ -54,6 +54,21 @@
                     <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Start learning</button>
                 </div>
             </form>
+            <details class="ai-question-solver-entry">
+                <summary>Solve a specific exam question</summary>
+                <p>Paste the full question, including answer options when available. The tutor will explain its reasoning.</p>
+                <form method="POST" action="{{ route('ai-tutor.question') }}" class="ai-tutor-form">
+                    @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                    <label for="question">Exam question</label>
+                    <textarea id="question" name="question" rows="5" maxlength="7000" required placeholder="Paste your question here…" @disabled(!$aiEnabled)>{{ old('question') }}</textarea>
+                    @error('question')<span class="field-error">{{ $message }}</span>@enderror
+                    <div class="ai-tutor-submit-row">
+                        <span>{{ $creditCost }} credit per solution Â· {{ number_format($creditBalance) }} available</span>
+                        <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Solve question</button>
+                    </div>
+                </form>
+            </details>
             @endisset
             <p class="ai-tutor-disclaimer">Lessons are AI-generated learning support and may contain mistakes. Check important information with your teacher or approved study materials.</p>
         </section>

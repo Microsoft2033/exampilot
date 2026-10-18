@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AiTutorConversation extends Model
 {
-    protected $fillable = ['user_id', 'topic'];
+    protected $fillable = ['user_id', 'topic', 'mode'];
 
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function messages(): HasMany { return $this->hasMany(AiTutorMessage::class, 'conversation_id'); }

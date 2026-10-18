@@ -57,6 +57,38 @@ final class AiTutorController
         return redirect()->route('ai-tutor.conversations.show', $conversation);
     }
 
+    public function solveQuestion(Request $request, TopicTutorService $tutor): RedirectResponse
+    {
+        $validated = $request->validate([
+            'question' => ['required', 'string', 'min:4', 'max:7000'],
+            'idempotency_key' => ['required', 'uuid'],
+        ]);
+        $question = trim($validated['question']);
+
+        try {
+            $solution = $tutor->solveQuestion($request->user(), $question, $validated['idempotency_key']);
+        } catch (AiTutorProviderException $exception) {
+            report($exception);
+
+            return redirect()->route('ai-tutor.index')
+                ->withInput(['question' => $question])
+                ->withErrors(['ai' => 'The AI tutor could not solve that question. Any reserved credits have been returned. Please try again.']);
+        }
+
+        $conversation = AiTutorConversation::query()->create([
+            'user_id' => $request->user()->id,
+            'topic' => 'Question: '.Str::limit($question, 105),
+            'mode' => 'question_solver',
+        ]);
+        $conversation->messages()->create(['role' => 'user', 'content' => $question]);
+        $conversation->messages()->create([
+            'role' => 'assistant', 'content' => $solution['result']->text, 'ai_request_id' => $solution['request']->id,
+            'was_truncated' => ($solution['result']->usageMetadata['finish_reason'] ?? null) === 'MAX_TOKENS',
+        ]);
+
+        return redirect()->route('ai-tutor.conversations.show', $conversation);
+    }
+
     public function show(Request $request, AiTutorConversation $conversation): View
     {
         abort_unless($conversation->user_id === $request->user()->id, 404);
