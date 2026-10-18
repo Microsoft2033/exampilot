@@ -37,6 +37,13 @@
             <section class="panel ai-tutor-answer" aria-live="polite">
                 <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI-generated lesson</span><h2>Your lesson</h2></div><span class="ai-tutor-model">Gemini · {{ $lesson->model }}</span></div>
                 <div class="ai-tutor-answer-text">{{ $lesson->text }}</div>
+                <div class="ai-voice-controls" data-ai-voice-controls>
+                    <button class="primary-button" type="button" data-ai-voice-action="play"><span aria-hidden="true">🔊</span> Read answer aloud</button>
+                    <button class="admin-outline-button" type="button" data-ai-voice-action="pause" disabled>Pause</button>
+                    <button class="admin-outline-button" type="button" data-ai-voice-action="resume" disabled>Resume</button>
+                    <button class="admin-outline-button" type="button" data-ai-voice-action="stop" disabled>Stop</button>
+                    <span class="ai-voice-status" role="status" aria-live="polite">Uses voice playback supported by your browser.</span>
+                </div>
                 <form class="ai-tutor-feedback" data-ai-feedback-form method="POST" action="{{ route('ai-tutor.feedback') }}">
                     @csrf
                     <input type="hidden" name="request_id" value="{{ $lessonRequest->public_id }}">
