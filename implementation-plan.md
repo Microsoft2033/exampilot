@@ -303,11 +303,12 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 11. Phase 6 — Monetization, payments, and entitlements
 
-**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. The learner subscription page now shows configured plan benefits, active access grants, payment history, and printable receipts for confirmed transactions. No products or prices are seeded or published because the business-model document labels its prices as hypotheses; feature gating must follow the approved free/paid matrix. Refund/chargeback handling and launch configuration remain open.
+**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. The learner subscription page shows configured plan benefits, active access grants, payment history, and printable receipts for confirmed transactions. Billing administrators can create draft plans, attach entitlement keys and prices, publish only complete offers, and pause sales. No products or prices are seeded or published because the business-model document labels its prices as hypotheses; feature gating must follow the approved free/paid matrix. Refund/chargeback handling and launch configuration remain open.
 
 ### Tasks
 
 - [x] Implement time-bounded user entitlement records and a server-side access resolver.
+- [x] Add a permission-protected, draft-first plan catalog with entitlement and price configuration.
 - [ ] Define the free/paid feature matrix and publish approved product/price catalog entries.
 - [x] Implement products, prices, orders, payment attempts, provider references, and transaction states.
 - [x] Initiate payment server-side and store internal references before redirecting.

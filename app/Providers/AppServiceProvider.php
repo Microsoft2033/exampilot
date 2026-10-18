@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
             $event->extendSocialite('apple', \SocialiteProviders\Apple\Provider::class);
         });
 
-        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review'] as $ability) {
+        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review', 'billing.catalog.manage'] as $ability) {
             Gate::define($ability, fn (User $user): bool => $user->hasPermission($ability));
         }
         Gate::define('content.sources.access', fn (User $user): bool =>

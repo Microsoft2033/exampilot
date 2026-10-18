@@ -6,6 +6,7 @@ use App\Http\Controllers\ExternalQuestionPracticeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Admin\ContentSourceController;
+use App\Http\Controllers\Admin\BillingCatalogController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
 use App\Http\Controllers\Admin\TopicController;
@@ -72,6 +73,16 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:billing-checkout')->name('billing.checkout');
         Route::get('/billing/paystack/callback', [BillingController::class, 'callback'])->middleware('throttle:billing-checkout')->name('billing.paystack.callback');
         Route::get('/subscriptions/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('billing.payments.receipt');
+
+        Route::prefix('admin/billing')->name('admin.billing.')->middleware('can:billing.catalog.manage')->group(function (): void {
+            Route::get('/catalog', [BillingCatalogController::class, 'index'])->name('catalog');
+            Route::post('/products', [BillingCatalogController::class, 'store'])->name('products.store');
+            Route::put('/products/{product}', [BillingCatalogController::class, 'update'])->name('products.update');
+            Route::post('/products/{product}/entitlements', [BillingCatalogController::class, 'storeEntitlement'])->name('products.entitlements.store');
+            Route::post('/products/{product}/prices', [BillingCatalogController::class, 'storePrice'])->name('products.prices.store');
+            Route::post('/products/{product}/publish', [BillingCatalogController::class, 'publish'])->name('products.publish');
+            Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
+        });
 
         Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');
