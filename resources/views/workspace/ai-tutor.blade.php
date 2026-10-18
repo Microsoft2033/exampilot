@@ -1,0 +1,43 @@
+@extends('layouts.workspace')
+
+@section('title', 'AI Tutor')
+
+@section('content')
+    <div class="page-heading">
+        <div><h1>AI Tutor</h1><p>Choose a topic and get a clear, step-by-step lesson with Gemini.</p></div>
+    </div>
+
+    @if (session('status'))<div class="ai-tutor-notice">{{ session('status') }}</div>@endif
+    @if ($errors->has('ai'))<div class="ai-tutor-error" role="alert">{{ $errors->first('ai') }}</div>@endif
+
+    <div class="ai-tutor-layout">
+        <section class="panel ai-tutor-form-panel">
+            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">✦</span><div><h2>Learn a topic</h2><p>Tell your tutor what you are studying.</p></div></div>
+            @if (!$aiEnabled)
+                <div class="ai-tutor-notice" role="status">The AI Tutor is currently unavailable while Gemini is being configured. Your request will not be sent.</div>
+            @endif
+            <form method="POST" action="{{ route('ai-tutor.topic') }}" class="ai-tutor-form">
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                <label for="topic">Topic</label>
+                <input id="topic" name="topic" value="{{ old('topic') }}" maxlength="120" required placeholder="For example: quadratic equations" @disabled(!$aiEnabled)>
+                @error('topic')<span class="field-error">{{ $message }}</span>@enderror
+                <label for="focus">What would you like help with? <span>(optional)</span></label>
+                <textarea id="focus" name="focus" rows="4" maxlength="1000" placeholder="For example: how to factorise and solve them" @disabled(!$aiEnabled)>{{ old('focus') }}</textarea>
+                @error('focus')<span class="field-error">{{ $message }}</span>@enderror
+                <div class="ai-tutor-submit-row">
+                    <span>{{ $creditCost }} credit per lesson · {{ number_format($creditBalance) }} available</span>
+                    <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Start learning</button>
+                </div>
+            </form>
+            <p class="ai-tutor-disclaimer">Lessons are AI-generated learning support and may contain mistakes. Check important information with your teacher or approved study materials.</p>
+        </section>
+
+        @isset($lesson)
+            <section class="panel ai-tutor-answer" aria-live="polite">
+                <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI-generated lesson</span><h2>Your lesson</h2></div><span class="ai-tutor-model">Gemini · {{ $lesson->model }}</span></div>
+                <div class="ai-tutor-answer-text">{{ $lesson->text }}</div>
+            </section>
+        @endisset
+    </div>
+@endsection

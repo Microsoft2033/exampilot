@@ -7,6 +7,7 @@ return [
     'model' => env('AI_TUTOR_MODEL'),
     'max_output_tokens' => (int) env('AI_MAX_OUTPUT_TOKENS', 1200),
     'required_entitlement' => 'ai.tutor',
+    'topic_credit_cost' => (int) env('AI_TUTOR_TOPIC_CREDIT_COST', 1),
     'tasks' => ['explain_mcq', 'solve_theory', 'image_question', 'general_tutor', 'topic_tutor'],
     'limits' => [
         'requests_per_user_per_day' => (int) env('AI_MAX_REQUESTS_PER_USER_PER_DAY', 20),

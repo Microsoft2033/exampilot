@@ -41,6 +41,10 @@ class StudentWorkspaceController
 
     public function section(Request $request, string $section): View
     {
+        if ($section === 'ai-tutor') {
+            return redirect()->route('ai-tutor.index');
+        }
+
         if ($section === 'progress') {
             $userId = $request->user()->id;
             $summary = PracticeResponse::query()
@@ -83,7 +87,6 @@ class StudentWorkspaceController
         }
 
         $sections = [
-            'ai-tutor' => ['AI tutor', 'Question explanations and guided study support will appear here when this feature is available.'],
             'study-resources' => ['Study resources', 'Reviewed study notes and revision resources will be listed here.'],
             'progress' => ['Progress', 'Your practice history and subject progress will appear here after you complete practice sessions.'],
         ];

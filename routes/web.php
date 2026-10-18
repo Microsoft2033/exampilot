@@ -4,6 +4,7 @@ use App\Http\Controllers\ExamCatalogueController;
 use App\Http\Controllers\ExternalQuestionSearchController;
 use App\Http\Controllers\ExternalQuestionPracticeController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AiTutorController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Admin\ContentSourceController;
 use App\Http\Controllers\Admin\BillingCatalogController;
@@ -50,6 +51,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
 
     Route::middleware('verified')->group(function (): void {
         Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
+        Route::get('/ai-tutor', [AiTutorController::class, 'index'])->name('ai-tutor.index');
+        Route::post('/ai-tutor/topic', [AiTutorController::class, 'teach'])->middleware('throttle:ai-tutor')->name('ai-tutor.topic');
         Route::get('/workspace/{section}', [StudentWorkspaceController::class, 'section'])
             ->whereIn('section', ['mock-exams', 'ai-tutor', 'study-resources', 'progress', 'subscriptions'])
             ->name('workspace.section');
