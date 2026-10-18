@@ -54,9 +54,25 @@
     <section class="panel ai-credit-history">
         <div class="panel-heading"><div><h2>AI credit activity</h2><p>Your balance is {{ number_format($creditBalance) }} credits. Credit pack purchases appear after payment is verified.</p></div><a class="admin-outline-button" href="{{ route('billing.entitlements') }}">View plans</a></div>
         @forelse($creditEntries as $entry)
+            @php
+                $entryLabel = match ($entry->entry_type) {
+                    'grant' => 'Credits added',
+                    'reserve' => 'Credits reserved',
+                    'charge' => 'Lesson charged',
+                    'release' => 'Credits returned',
+                    default => 'Credit activity',
+                };
+                $entryDelta = match ($entry->entry_type) {
+                    'grant' => '+'.number_format($entry->available_delta),
+                    'reserve' => number_format($entry->reserved_delta).' reserved',
+                    'charge' => number_format($entry->reserved_delta).' charged',
+                    'release' => '+'.number_format($entry->available_delta).' returned',
+                    default => '—',
+                };
+            @endphp
             <article class="ai-credit-entry">
-                <div><strong>@switch($entry->entry_type)@case('grant')Credits added@break @case('reserve')Credits reserved@break @case('charge')Lesson charged@break @case('release')Credits returned@break @default Credit activity @endswitch</strong><small>{{ $entry->description ?: 'AI credit balance update' }}</small></div>
-                <span class="ai-credit-delta ai-credit-{{ $entry->entry_type }}">@if($entry->entry_type === 'grant')+{{ number_format($entry->available_delta) }}@elseif($entry->entry_type === 'reserve'){{ number_format($entry->reserved_delta) }} reserved@elseif($entry->entry_type === 'charge'){{ number_format($entry->reserved_delta) }} charged@else+{{ number_format($entry->available_delta) }} returned@endif</span>
+                <div><strong>{{ $entryLabel }}</strong><small>{{ $entry->description ?: 'AI credit balance update' }}</small></div>
+                <span class="ai-credit-delta ai-credit-{{ $entry->entry_type }}">{{ $entryDelta }}</span>
                 <time datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time>
             </article>
         @empty
