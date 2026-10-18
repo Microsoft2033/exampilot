@@ -46,6 +46,8 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
 
 The landing page is available at `http://localhost:8000`. Laravel's `/up` endpoint provides the framework health response. Do not place real provider credentials or student data in development.
 
+New email and password accounts verify their email with a six-digit code that expires after 10 minutes. Codes are stored as hashes, allow up to five attempts, and can be resent once per minute. Social accounts with provider-verified email addresses are verified by the provider. Passwords must contain at least six characters. The example mailer writes email to Laravel's log; configure a real mail transport in `.env` to deliver codes to inboxes.
+
 ## Google and Apple sign-in
 
 Sign-in and registration share the Google and Apple buttons. Each provider links to the same student account when its verified email matches an existing account. Provider credentials are never stored in the repository; put them only in `.env`.

@@ -15,8 +15,8 @@
         <label for="email">Email address</label>
         <input id="email" name="email" type="email" autocomplete="email" value="{{ old('email') }}" required class="{{ $errors->has('email') ? 'is-invalid' : '' }}">
         @error('email')<span class="field-error">{{ $message }}</span>@enderror
-        <label for="password">Password <small>(at least 12 characters)</small></label>
-        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <label for="password">Password <small>(at least 6 characters)</small></label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
         @error('password')<span class="field-error">{{ $message }}</span>@enderror
         <label for="password_confirmation">Confirm password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>

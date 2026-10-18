@@ -16,7 +16,6 @@ use App\Http\Controllers\StudentWorkspaceController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
 use App\Support\AccountActivity;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -41,16 +40,8 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verify', [AuthController::class, 'verificationNotice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request, AccountActivity $activity) {
-        if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->route('dashboard');
-        }
-
-        $request->fulfill();
-        $activity->audit($request, 'email.verified', $request->user(), User::class, $request->user()->id);
-
-        return redirect()->route('dashboard')->with('status', 'Your email has been verified.');
-    })->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verify', [AuthController::class, 'verifyEmailCode'])
+        ->middleware('throttle:6,1')->name('verification.verify');
     Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
         ->middleware('throttle:6,1')->name('verification.send');
 

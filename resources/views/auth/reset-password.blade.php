@@ -5,7 +5,7 @@
 @section('content')
 
     <h2 class="auth-title">Choose a new password</h2>
-    <p class="auth-subtitle">Use at least 12 characters for your new password.</p>
+    <p class="auth-subtitle">Use at least 6 characters for your new password.</p>
     <form class="auth-form" method="POST" action="{{ route('password.update') }}">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
@@ -13,7 +13,7 @@
         <input id="email" name="email" type="email" autocomplete="email" value="{{ old('email', $email) }}" required>
         @error('email')<span class="field-error">{{ $message }}</span>@enderror
         <label for="password">New password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" required>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
         @error('password')<span class="field-error">{{ $message }}</span>@enderror
         <label for="password_confirmation">Confirm new password</label>
         <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>

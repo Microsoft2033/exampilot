@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Notifications\EmailVerificationOtp;
 use App\Support\AccountActivity;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -35,7 +38,7 @@ class AuthController
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(12)],
+            'password' => ['required', 'confirmed', PasswordRule::min(6)],
         ], [
             'name.required' => 'Tell us your name to create your study space.',
             'name.max' => 'Your name must be 120 characters or fewer.',
@@ -44,7 +47,7 @@ class AuthController
             'email.unique' => 'An account already uses that email. Sign in or reset your password instead.',
             'password.required' => 'Create a password for your account.',
             'password.confirmed' => 'Those passwords do not match. Enter them again.',
-            'password.min' => 'Use at least 12 characters for a stronger password.',
+            'password.min' => 'Use at least 6 characters for your password.',
         ]);
 
         $user = DB::transaction(function () use ($validated, $request, $activity): User {
@@ -67,11 +70,13 @@ class AuthController
             return $user;
         });
 
-        event(new Registered($user));
         Auth::login($user);
         $request->session()->regenerate();
+        $codeSent = $this->sendVerificationCode($user);
 
-        return redirect()->route('verification.notice')->with('status', 'Your account is ready. Verify your email to continue.');
+        return redirect()->route('verification.notice')->with('status', $codeSent
+            ? 'Your account is ready. Enter the verification code sent to your email.'
+            : 'Your account is ready, but we could not send the code. Request a new code below.');
     }
 
     public function login(Request $request, AccountActivity $activity): RedirectResponse
@@ -140,13 +145,13 @@ class AuthController
         $validated = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email:rfc', 'max:255'],
-            'password' => ['required', 'confirmed', PasswordRule::min(12)],
+            'password' => ['required', 'confirmed', PasswordRule::min(6)],
         ], [
             'email.required' => 'Enter the email connected to your reset link.',
             'email.email' => 'That email address does not look right. Check it and try again.',
             'password.required' => 'Choose a new password to continue.',
             'password.confirmed' => 'Those passwords do not match. Enter them again.',
-            'password.min' => 'Use at least 12 characters for a stronger password.',
+            'password.min' => 'Use at least 6 characters for your password.',
         ]);
         $validated['email'] = Str::lower(trim($validated['email']));
 
@@ -168,13 +173,77 @@ class AuthController
             : view('auth.verify-email');
     }
 
-    public function resendVerification(Request $request): RedirectResponse
+    public function verifyEmailCode(Request $request, AccountActivity $activity): RedirectResponse
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $request->user()->sendEmailVerificationNotification();
+        $validated = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ], [
+            'code.required' => 'Enter the six-digit code from your email.',
+            'code.digits' => 'The verification code must contain six digits.',
+        ]);
+
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
         }
 
-        return back()->with('status', 'If your email is not verified yet, a new verification link has been sent.');
+        $result = DB::transaction(function () use ($user, $validated): string {
+            $record = DB::table('email_verification_codes')
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $record || now()->greaterThan(\Illuminate\Support\Carbon::parse($record->expires_at))) {
+                return 'expired';
+            }
+            if ((int) $record->attempts >= 5) {
+                return 'locked';
+            }
+
+            DB::table('email_verification_codes')->where('id', $record->id)->increment('attempts');
+            if (! Hash::check($validated['code'], $record->code_hash)) {
+                return 'invalid';
+            }
+
+            $user->forceFill(['email_verified_at' => now()])->save();
+            DB::table('email_verification_codes')->where('id', $record->id)->delete();
+
+            return 'verified';
+        });
+
+        if ($result !== 'verified') {
+            $message = match ($result) {
+                'locked' => 'Too many incorrect attempts. Request a new code to continue.',
+                'expired' => 'That code has expired. Request a new code to continue.',
+                default => 'That code is not correct. Check your email and try again.',
+            };
+            $activity->security($request, 'email.verification_code.failed', $user);
+
+            return back()->withErrors(['code' => $message]);
+        }
+
+        $activity->audit($request, 'email.verified', $user, User::class, $user->id, ['method' => 'otp']);
+
+        return redirect()->intended(route('dashboard'))->with('status', 'Your email has been verified.');
+    }
+
+    public function resendVerification(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->hasVerifiedEmail()) {
+            return redirect()->route('dashboard');
+        }
+
+        $lastSentAt = DB::table('email_verification_codes')->where('user_id', $user->id)->value('last_sent_at');
+        if ($lastSentAt && now()->lt(\Illuminate\Support\Carbon::parse($lastSentAt)->addMinute())) {
+            return back()->withErrors(['code' => 'Wait a minute before requesting another code.']);
+        }
+
+        if (! $this->sendVerificationCode($user)) {
+            return back()->withErrors(['code' => 'We could not send a new code right now. Please try again.']);
+        }
+
+        return back()->with('status', 'A new verification code has been sent to your email.');
     }
 
     public function updateProfile(Request $request, AccountActivity $activity): RedirectResponse
@@ -202,5 +271,37 @@ class AuthController
         if (is_string($email)) {
             $request->merge(['email' => Str::lower(trim($email))]);
         }
+    }
+
+    private function sendVerificationCode(User $user): bool
+    {
+        $code = (string) random_int(100000, 999999);
+        $now = now();
+
+        DB::table('email_verification_codes')->updateOrInsert(
+            ['user_id' => $user->id],
+            [
+                'code_hash' => Hash::make($code),
+                'attempts' => 0,
+                'expires_at' => $now->copy()->addMinutes(10),
+                'last_sent_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        );
+
+        try {
+            Notification::route('mail', $user->email)->notify(new EmailVerificationOtp($code));
+        } catch (\Throwable $exception) {
+            DB::table('email_verification_codes')->where('user_id', $user->id)->delete();
+            Log::warning('Email verification code delivery failed.', [
+                'user_id' => $user->id,
+                'exception' => $exception::class,
+            ]);
+
+            return false;
+        }
+
+        return true;
     }
 }
