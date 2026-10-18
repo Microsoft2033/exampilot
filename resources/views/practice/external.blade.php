@@ -22,20 +22,21 @@
             <div class="external-search-submit"><span>Choose at least one filter to search.</span><button class="primary-button" type="submit">Search providers</button></div>
         </div>
         @if($errors->any())<div class="form-error" role="alert">{{ $errors->first() }}</div>@endif
+        @if(session('status'))<div class="practice-availability" role="status">{{ session('status') }}</div>@endif
     </form>
 
     <section class="panel admin-panel external-source-panel">
         <div class="panel-heading"><div><h2>Connected sources</h2><p>Only sources with configured access and approved usage rights are queried.</p></div></div>
         <div class="external-source-list">
             @foreach($configuredSources as $source)
-                <div class="external-source-row"><span class="external-source-dot {{ $source['enabled'] && $source['rights_approved'] ? 'is-ready' : '' }}" aria-hidden="true"></span><strong>{{ $source['name'] }}</strong><span>{{ $source['enabled'] && $source['rights_approved'] ? 'Available for search' : 'Not enabled for learner search' }}</span></div>
+                <div class="external-source-row"><span class="external-source-dot {{ $source['available'] ? 'is-ready' : '' }}" aria-hidden="true"></span><strong>{{ $source['name'] }}</strong><span>{{ $source['available'] ? 'Available for search' : 'Not enabled or configured' }}</span></div>
             @endforeach
         </div>
     </section>
 
     @if($hasSearch)
         <section class="panel admin-panel practice-search-results external-results">
-            <div class="panel-heading"><div><h2>Provider results</h2><p>Question answer keys are withheld during search. Provider answers have not been independently verified by ExamPilot.</p></div></div>
+            <div class="panel-heading"><div><h2>Provider results</h2><p>Answer keys stay hidden until you submit a practice set. The returned answer keys are used for scoring.</p></div></div>
 
             @if($activeSourceCount === 0)
                 <div class="admin-empty"><strong>No question providers are active</strong><span>An administrator must configure API credentials and confirm usage rights before provider searches can run.</span></div>
@@ -48,6 +49,11 @@
             @forelse($providerMeta as $key => $meta)
                 <div class="external-provider-results">
                     <div class="external-provider-heading"><div><h3>{{ $meta['name'] }}</h3><span>{{ $meta['count'] }} question{{ $meta['count'] === 1 ? '' : 's' }} returned</span></div>@if($meta['attribution'])<small>{{ $meta['attribution'] }}</small>@endif</div>
+                    @if($meta['gradable_count'] > 0)
+                        <form class="external-start-form" method="POST" action="{{ route('practice.external.attempts.start') }}">@csrf<input type="hidden" name="search_id" value="{{ $searchId }}"><input type="hidden" name="provider" value="{{ $key }}"><span>{{ $meta['gradable_count'] }} question{{ $meta['gradable_count'] === 1 ? '' : 's' }} with answer keys</span><button class="primary-button" type="submit">Practice these questions</button></form>
+                    @else
+                        <p class="external-pagination-note">This source returned no questions with an answer key for scoring.</p>
+                    @endif
                     @forelse($questionsByProvider[$key] as $index => $question)
                         <article class="practice-search-result external-question-card">
                             <div class="practice-search-meta">
@@ -55,7 +61,7 @@
                                 @if($question['subject'])<span>{{ $question['subject'] }}</span>@endif
                                 @if($question['year'])<span>{{ $question['year'] }}</span>@endif
                                 @if($question['institution'])<span>{{ $question['institution'] }}</span>@endif
-                                <span>Provider supplied · unverified</span>
+                                <span>Partner question</span>
                             </div>
                             @if($question['passage'])<div class="external-question-passage">{!! nl2br(e(strip_tags($question['passage']))) !!}</div>@endif
                             <p>{{ $index + 1 }}. {!! nl2br(e(strip_tags($question['stem']))) !!}</p>
@@ -75,5 +81,5 @@
             @endif
         </section>
     @endif
-    <p class="practice-rights-note">Partner questions are displayed from their providers. They are not added to ExamPilot’s question bank or progress records by this search.</p>
+    <p class="practice-rights-note">Partner questions are used for this practice set and are not added to ExamPilot’s question bank.</p>
 @endsection

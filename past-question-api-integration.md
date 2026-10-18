@@ -77,7 +77,7 @@ Approved ExamPilot question bank
       +-- Offline packs, only when offline distribution is permitted
 ```
 
-A fetched question is not automatically verified or publishable. Provider failure must not break locally stored, permitted questions.
+For live partner-question practice, ExamPilot accepts the answer key returned with a question as the verified answer for scoring and reveals it after submission; this flow does not require manual answer verification. Keep the provider and external question ID in the server-side attempt data for traceability. This policy applies only to the provider-backed practice flow. It does not publish or import those questions into ExamPilot's local bank, whose separate source-rights and editorial workflow remains in force. Provider failure must not break locally stored, permitted questions.
 
 ## 4. Suggested Laravel structure
 
@@ -548,6 +548,10 @@ The pilot is ready when:
 - the provider has confirmed an answer submission/scoring path before any ALOC session is presented as a graded exam.
 
 ## 20. Next implementation action
+
+### Learner practice with partner answers
+
+The learner search can start a provider-specific practice attempt using the exact response already fetched for that search. Answer keys remain server-side until submission; the server scores the attempt from the returned answer keys, then labels the revealed option **Verified answer**. Search responses are held in short-lived cache for 15 minutes and active attempts for 120 minutes. Attempts are scoped to the signed-in learner and expire automatically; they are not inserted into the local question bank or permanent practice history. Only questions with a valid answer option are included in scored sets. API credentials and the existing provider enabled/rights flags remain required.
 
 Implement in this order:
 1. Contract, DTOs and configuration.

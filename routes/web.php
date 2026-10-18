@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExamCatalogueController;
 use App\Http\Controllers\ExternalQuestionSearchController;
+use App\Http\Controllers\ExternalQuestionPracticeController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Admin\ContentSourceController;
@@ -55,6 +56,9 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
         Route::get('/practice', [PracticeController::class, 'index'])->name('practice.index');
         Route::get('/practice/external', ExternalQuestionSearchController::class)->middleware('throttle:30,1')->name('practice.external');
+        Route::post('/practice/external/attempts', [ExternalQuestionPracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.external.attempts.start');
+        Route::get('/practice/external/attempts/{attempt}', [ExternalQuestionPracticeController::class, 'show'])->name('practice.external.attempts.show');
+        Route::post('/practice/external/attempts/{attempt}/submit', [ExternalQuestionPracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.external.attempts.submit');
         Route::get('/practice/history', [PracticeController::class, 'history'])->name('practice.history');
         Route::post('/practice/sessions', [PracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.sessions.start');
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
