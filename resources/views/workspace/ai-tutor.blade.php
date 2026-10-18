@@ -44,14 +44,17 @@
                     <button class="admin-outline-button" type="button" data-ai-voice-action="stop" disabled>Stop</button>
                     <span class="ai-voice-status" role="status" aria-live="polite">Uses voice playback supported by your browser.</span>
                 </div>
+            </section>
+            <section class="panel ai-feedback-panel" aria-labelledby="ai-feedback-heading">
+                <div class="ai-feedback-panel-heading"><div><span class="ai-feedback-icon" aria-hidden="true">✎</span><div><h2 id="ai-feedback-heading">Share feedback</h2><p>Help us improve your AI tutor experience.</p></div></div><span class="ai-generated-badge">Optional</span></div>
                 <form class="ai-tutor-feedback" data-ai-feedback-form method="POST" action="{{ route('ai-tutor.feedback') }}">
                     @csrf
                     <input type="hidden" name="request_id" value="{{ $lessonRequest->public_id }}">
-                    <label for="feedback-rating">Was this lesson helpful?</label>
-                    <select id="feedback-rating" name="rating"><option value="helpful">Yes, it helped</option><option value="unhelpful">Needs improvement</option></select>
-                    <label for="feedback-type">What should we review? <span>(required for a problem report)</span></label>
-                    <select id="feedback-type" name="feedback_type"><option value="">Choose a reason (optional)</option><option value="incorrect">Possibly incorrect</option><option value="unclear">Unclear explanation</option><option value="off_topic">Did not answer my topic</option><option value="unsafe">Concerning content</option><option value="other">Other issue</option></select>
-                    <button class="admin-outline-button" type="submit">Send feedback</button>
+                    <div class="ai-feedback-fields">
+                        <label for="feedback-rating">Was this lesson helpful?<select id="feedback-rating" name="rating"><option value="helpful">Yes, it helped</option><option value="unhelpful">Needs improvement</option></select></label>
+                        <label for="feedback-type">What should we review?<select id="feedback-type" name="feedback_type"><option value="">Choose a reason (optional)</option><option value="incorrect">Possibly incorrect</option><option value="unclear">Unclear explanation</option><option value="off_topic">Did not answer my topic</option><option value="unsafe">Concerning content</option><option value="other">Other issue</option></select></label>
+                        <button class="admin-outline-button" type="submit">Send feedback</button>
+                    </div>
                     <span class="ai-feedback-status" aria-live="polite"></span>
                 </form>
             </section>
