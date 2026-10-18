@@ -63,6 +63,16 @@ final class BillingCatalogController
             $value = (array) $decoded;
         }
 
+        if ($data['entitlement_key'] === 'ai.credits') {
+            if ($product->product_type !== 'credit_pack') {
+                return back()->withInput()->withErrors(['entitlement_key' => 'AI credits can only be included in a credit pack.']);
+            }
+            if (! is_array($value) || array_keys($value) !== ['credits'] || ! is_int($value['credits'] ?? null)
+                || $value['credits'] < 1 || $value['credits'] > 1_000_000) {
+                return back()->withInput()->withErrors(['value_json' => 'AI credit packs need a JSON value like {"credits": 100}, from 1 to 1,000,000 credits.']);
+            }
+        }
+
         $entitlement = ProductEntitlement::query()->updateOrCreate(
             ['product_id' => $product->id, 'entitlement_key' => $data['entitlement_key']],
             ['value' => $value],
@@ -103,8 +113,15 @@ final class BillingCatalogController
     {
         $hasPrice = $product->prices()->where('is_active', true)->where('currency', 'NGN')->where('amount', '>', 0)
             ->where('effective_from', '<=', now())->where(fn ($query) => $query->whereNull('effective_until')->orWhere('effective_until', '>', now()))->exists();
-        if ($product->entitlements()->doesntExist() || ! $hasPrice) {
-            return back()->withErrors(['product' => 'A plan needs at least one feature entitlement and one active NGN price before it can be published.']);
+        $creditGrant = $product->entitlements()->where('entitlement_key', 'ai.credits')->first();
+        $creditValue = $creditGrant?->value;
+        $hasCreditGrant = $product->product_type !== 'credit_pack'
+            || (is_array($creditValue) && array_keys($creditValue) === ['credits']
+                && is_int($creditValue['credits'] ?? null) && $creditValue['credits'] >= 1 && $creditValue['credits'] <= 1_000_000);
+        if ($product->entitlements()->doesntExist() || ! $hasPrice || ! $hasCreditGrant) {
+            return back()->withErrors(['product' => $product->product_type === 'credit_pack'
+                ? 'A credit pack needs an ai.credits value and an active NGN price before it can be published.'
+                : 'A plan needs at least one feature entitlement and one active NGN price before it can be published.']);
         }
 
         $product->forceFill(['status' => 'active'])->save();

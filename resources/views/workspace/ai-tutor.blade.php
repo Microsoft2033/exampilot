@@ -40,4 +40,18 @@
             </section>
         @endisset
     </div>
+
+    <section class="panel ai-credit-history">
+        <div class="panel-heading"><div><h2>AI credit activity</h2><p>Your balance is {{ number_format($creditBalance) }} credits. Credit pack purchases appear after payment is verified.</p></div><a class="admin-outline-button" href="{{ route('billing.entitlements') }}">View plans</a></div>
+        @forelse($creditEntries as $entry)
+            <article class="ai-credit-entry">
+                <div><strong>@switch($entry->entry_type)@case('grant')Credits added@break @case('reserve')Credits reserved@break @case('charge')Lesson charged@break @case('release')Credits returned@break @default Credit activity @endswitch</strong><small>{{ $entry->description ?: 'AI credit balance update' }}</small></div>
+                <span class="ai-credit-delta ai-credit-{{ $entry->entry_type }}">@if($entry->entry_type === 'grant')+{{ number_format($entry->available_delta) }}@elseif($entry->entry_type === 'reserve'){{ number_format($entry->reserved_delta) }} reserved@elseif($entry->entry_type === 'charge'){{ number_format($entry->reserved_delta) }} charged@else+{{ number_format($entry->available_delta) }} returned@endif</span>
+                <time datetime="{{ $entry->created_at->toIso8601String() }}">{{ $entry->created_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time>
+            </article>
+        @empty
+            <div class="admin-empty"><strong>No AI credit activity yet</strong><span>Verified credit pack purchases and lesson usage will appear here.</span></div>
+        @endforelse
+        @if($creditEntries->hasPages())<div class="admin-pagination">{{ $creditEntries->links() }}</div>@endif
+    </section>
 @endsection

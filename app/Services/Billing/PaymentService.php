@@ -9,6 +9,7 @@ use App\Models\ProductPrice;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserEntitlement;
+use App\Services\Ai\AiCreditLedgerService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,7 +19,10 @@ use RuntimeException;
 
 final class PaymentService
 {
-    public function __construct(private readonly PaystackGateway $gateway) {}
+    public function __construct(
+        private readonly PaystackGateway $gateway,
+        private readonly AiCreditLedgerService $aiCredits,
+    ) {}
 
     public function checkout(User $user, ProductPrice $price, string $idempotencyKey): string
     {
@@ -152,6 +156,22 @@ final class PaymentService
                     $sourceType = 'subscription'; $sourceId = (string) $subscription->id;
                 }
                 foreach (($item->entitlements_snapshot ?? []) as $key => $value) {
+                    if ($key === 'ai.credits') {
+                        $credits = is_array($value) ? ($value['credits'] ?? null) : null;
+                        if (! is_int($credits) || $credits < 1 || $credits > 1_000_000
+                            || $item->product->product_type !== 'credit_pack') {
+                            throw new RuntimeException('The purchased AI credit pack is not configured correctly.');
+                        }
+                        $this->aiCredits->grant(
+                            $locked->order->user,
+                            $credits * (int) $item->quantity,
+                            'order-item-'.$item->id,
+                            'order_item',
+                            (string) $item->id,
+                            'Credits added from a verified purchase.',
+                        );
+                        continue;
+                    }
                     UserEntitlement::query()->firstOrCreate([
                         'user_id' => $locked->user_id, 'entitlement_key' => $key, 'source_type' => $sourceType, 'source_id' => $sourceId,
                     ], ['value' => $value, 'starts_at' => $startsAt, 'ends_at' => $endsAt, 'status' => 'active']);

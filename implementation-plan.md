@@ -347,12 +347,13 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 12. Phase 7 — AI foundation and credit ledger
 
-**Implementation progress:** Gemini is the confirmed AI provider. A provider contract and Gemini REST adapter, disabled-by-default provider switch, safe request/usage records, source permission checks, configurable usage limits, and an append-only credit ledger with atomic grant/reserve/settle/release operations are in place. The first topic-tutor flow now accepts learner-authored topics only, gates requests by entitlement and server-side credit reservation, labels and safely renders Gemini output, records token usage without storing prompts or responses, and returns reserved credits on provider failure. Partner question content is not included in these prompts. The feature remains disabled pending server-side Gemini configuration and approved operating policy; queueing and deeper evaluation remain future work.
+**Implementation progress:** Gemini is the confirmed AI provider. A provider contract and Gemini REST adapter, disabled-by-default provider switch, safe request/usage records, source permission checks, configurable usage limits, and an append-only credit ledger with atomic grant/reserve/settle/release operations are in place. The first topic-tutor flow accepts learner-authored topics only, gates requests by entitlement and server-side credit reservation, labels and safely renders Gemini output, records token usage without storing prompts or responses, and returns reserved credits on provider failure. Learners can view balances and ledger activity; verified Paystack purchases grant configured `ai.credits` packs exactly once per order item. Partner question content is not included in topic prompts. The feature remains disabled pending server-side Gemini configuration and approved operating policy; queueing and deeper evaluation remain future work.
 
 ### Tasks
 
 - [ ] Define AI task types, response schemas, model/provider routing, and published credit policy.
 - [x] Build the first bounded topic-tutor generation flow and learner interface.
+- [x] Show learner credit balance/history and grant configured credit packs only after verified payment.
 - [x] Implement provider abstraction so application modules do not depend on one provider's raw API shape.
 - [x] Create AI request records with user, task, status, provider/model, timestamps, usage/cost metadata, and safe error classification.
 - [x] Implement an append-only credit ledger and account balance/reconciliation logic.

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AiTutorProviderException;
 use App\Models\CreditAccount;
+use App\Models\CreditLedgerEntry;
 use App\Services\Ai\TopicTutorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ final class AiTutorController
             'idempotencyKey' => (string) Str::uuid(),
             'aiEnabled' => (bool) config('ai.enabled', false),
             'creditBalance' => (int) CreditAccount::query()->where('user_id', $request->user()->id)->value('available_credits'),
+            'creditEntries' => CreditLedgerEntry::query()->where('user_id', $request->user()->id)->latest('id')->paginate(10),
             'creditCost' => (int) config('ai.topic_credit_cost', 1),
         ]);
     }
@@ -44,6 +46,7 @@ final class AiTutorController
             'idempotencyKey' => (string) Str::uuid(),
             'aiEnabled' => true,
             'creditBalance' => (int) CreditAccount::query()->where('user_id', $request->user()->id)->value('available_credits'),
+            'creditEntries' => CreditLedgerEntry::query()->where('user_id', $request->user()->id)->latest('id')->paginate(10),
             'creditCost' => (int) config('ai.topic_credit_cost', 1),
             'lesson' => $lesson['result'],
         ]);

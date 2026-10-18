@@ -26,7 +26,7 @@
                 <div class="admin-rights-list"><strong>Prices</strong>@forelse($product->prices as $price)<span>{{ strtoupper($price->currency) }} {{ number_format((float) $price->amount, 2) }}@if($price->billing_interval) / {{ $price->interval_count ?: 1 }} {{ $price->billing_interval }}@endif · {{ $price->is_active ? 'Active' : 'Inactive' }} · from {{ $price->effective_from->format('M j, Y') }}</span>@empty<span>No prices configured</span>@endforelse</div>
 
                 <details class="admin-review-details"><summary>Add or update a feature entitlement</summary>
-                    <p>Use a stable key such as <code>mock_exams</code> or <code>questions.subject_access</code>. Values are optional JSON objects for limits or scope.</p>
+                    <p>Use a stable key such as <code>mock_exams</code> or <code>questions.subject_access</code>. Values are optional JSON objects for limits or scope.@if($product->product_type === 'credit_pack') For AI credits, use <code>ai.credits</code> with a value such as <code>{"credits": 100}</code>.@endif</p>
                     <form method="POST" action="{{ route('admin.billing.products.entitlements.store', $product) }}" class="admin-source-review">@csrf
                         <label>Entitlement key<input name="entitlement_key" required maxlength="100" pattern="[A-Za-z][A-Za-z0-9._]*" placeholder="mock_exams"></label>
                         <label>Value object (optional)<textarea name="value_json" rows="2" maxlength="2000" placeholder='{"daily_limit": 20}'></textarea></label>
