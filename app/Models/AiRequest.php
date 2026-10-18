@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class AiRequest extends Model
@@ -30,4 +31,5 @@ class AiRequest extends Model
 
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function ledgerEntries(): HasMany { return $this->hasMany(CreditLedgerEntry::class); }
+    public function feedback(): HasOne { return $this->hasOne(AiFeedbackReport::class, 'ai_request_id'); }
 }

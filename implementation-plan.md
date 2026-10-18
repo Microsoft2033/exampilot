@@ -354,6 +354,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Define AI task types, response schemas, model/provider routing, and published credit policy.
 - [x] Build the first bounded topic-tutor generation flow and learner interface.
 - [x] Show learner credit balance/history and grant configured credit packs only after verified payment.
+- [x] Collect request-linked learner ratings and issue categories without storing prompt or response text.
 - [x] Implement provider abstraction so application modules do not depend on one provider's raw API shape.
 - [x] Create AI request records with user, task, status, provider/model, timestamps, usage/cost metadata, and safe error classification.
 - [x] Implement an append-only credit ledger and account balance/reconciliation logic.
@@ -528,6 +529,7 @@ Some admin features are required earlier; this phase completes operational matur
 - [ ] Test webhook signatures, replay handling, and payment reconciliation.
 - [ ] Test credit concurrency and idempotency under parallel requests.
 - [ ] Test prompt injection and invalid AI outputs.
+- [x] Provide a learner feedback/report flow for completed AI tutor lessons.
 - [ ] Verify secret files, logs, and backups are not web-accessible.
 - [ ] Review dependencies and patch known vulnerabilities.
 - [ ] Test session revocation and privileged MFA.

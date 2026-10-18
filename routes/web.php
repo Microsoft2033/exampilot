@@ -53,6 +53,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
         Route::get('/ai-tutor', [AiTutorController::class, 'index'])->name('ai-tutor.index');
         Route::post('/ai-tutor/topic', [AiTutorController::class, 'teach'])->middleware('throttle:ai-tutor')->name('ai-tutor.topic');
+        Route::post('/ai-tutor/feedback', [AiTutorController::class, 'feedback'])->middleware('throttle:ai-tutor')->name('ai-tutor.feedback');
         Route::get('/workspace/{section}', [StudentWorkspaceController::class, 'section'])
             ->whereIn('section', ['mock-exams', 'ai-tutor', 'study-resources', 'progress', 'subscriptions'])
             ->name('workspace.section');

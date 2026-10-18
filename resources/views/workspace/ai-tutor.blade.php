@@ -37,6 +37,16 @@
             <section class="panel ai-tutor-answer" aria-live="polite">
                 <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI-generated lesson</span><h2>Your lesson</h2></div><span class="ai-tutor-model">Gemini · {{ $lesson->model }}</span></div>
                 <div class="ai-tutor-answer-text">{{ $lesson->text }}</div>
+                <form class="ai-tutor-feedback" data-ai-feedback-form method="POST" action="{{ route('ai-tutor.feedback') }}">
+                    @csrf
+                    <input type="hidden" name="request_id" value="{{ $lessonRequest->public_id }}">
+                    <label for="feedback-rating">Was this lesson helpful?</label>
+                    <select id="feedback-rating" name="rating"><option value="helpful">Yes, it helped</option><option value="unhelpful">Needs improvement</option></select>
+                    <label for="feedback-type">What should we review? <span>(required for a problem report)</span></label>
+                    <select id="feedback-type" name="feedback_type"><option value="">Choose a reason (optional)</option><option value="incorrect">Possibly incorrect</option><option value="unclear">Unclear explanation</option><option value="off_topic">Did not answer my topic</option><option value="unsafe">Concerning content</option><option value="other">Other issue</option></select>
+                    <button class="admin-outline-button" type="submit">Send feedback</button>
+                    <span class="ai-feedback-status" aria-live="polite"></span>
+                </form>
             </section>
         @endisset
     </div>
