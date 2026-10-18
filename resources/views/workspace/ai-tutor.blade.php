@@ -45,6 +45,8 @@
                     <button class="admin-outline-button" type="button" data-ai-voice-action="pause" disabled>Pause</button>
                     <button class="admin-outline-button" type="button" data-ai-voice-action="resume" disabled>Resume</button>
                     <button class="admin-outline-button" type="button" data-ai-voice-action="stop" disabled>Stop</button>
+                    <label class="ai-voice-setting">Voice <select data-ai-voice-select aria-label="Voice for reading the answer"><option value="auto">Nigerian English if available</option></select></label>
+                    <label class="ai-voice-setting ai-voice-speed">Speed <input data-ai-voice-rate type="range" min="0.6" max="1.4" step="0.1" value="1" aria-label="Reading speed"><output data-ai-voice-rate-value>1×</output></label>
                     <span class="ai-voice-status" role="status" aria-live="polite">Uses voice playback supported by your browser.</span>
                 </div>
             </section>

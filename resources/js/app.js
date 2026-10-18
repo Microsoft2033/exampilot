@@ -53,6 +53,9 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
     const supported = Boolean(player && window.SpeechSynthesisUtterance);
     const answer = controls.closest('.ai-tutor-answer')?.querySelector('.ai-tutor-answer-text');
     const status = controls.querySelector('.ai-voice-status');
+    const voiceSelect = controls.querySelector('[data-ai-voice-select]');
+    const rateInput = controls.querySelector('[data-ai-voice-rate]');
+    const rateValue = controls.querySelector('[data-ai-voice-rate-value]');
     const buttons = Object.fromEntries([...controls.querySelectorAll('[data-ai-voice-action]')]
         .map((button) => [button.dataset.aiVoiceAction, button]));
     let chunks = [];
@@ -71,6 +74,32 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
         setButtons();
         return;
     }
+
+    const populateVoices = () => {
+        const voices = player.getVoices().filter((voice) => /^en(?:-|$)/i.test(voice.lang));
+        const selected = voiceSelect.value;
+        voiceSelect.replaceChildren(new Option('Nigerian English if available', 'auto'));
+        voices.forEach((voice) => {
+            voiceSelect.add(new Option(`${voice.name} (${voice.lang})`, voice.voiceURI));
+        });
+        if ([...voiceSelect.options].some((option) => option.value === selected)) voiceSelect.value = selected;
+    };
+    populateVoices();
+    player.addEventListener?.('voiceschanged', populateVoices);
+    voiceSelect.addEventListener('change', () => {
+        if (chunks.length) {
+            playbackGeneration += 1;
+            player.cancel();
+            status.textContent = 'Voice changed. Press Read answer aloud to restart.';
+            chunks = [];
+            currentChunk = 0;
+            setButtons();
+        }
+    });
+    rateInput.addEventListener('input', () => {
+        rateValue.value = `${Number(rateInput.value).toFixed(1).replace(/\.0$/, '')}×`;
+        rateValue.textContent = rateValue.value;
+    });
 
     const splitForSpeech = (text) => {
         const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
@@ -108,9 +137,14 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
 
         const utterance = new SpeechSynthesisUtterance(chunks[currentChunk]);
         utterance.lang = document.documentElement.lang || 'en';
-        const englishVoice = player.getVoices().find((voice) => /^en-NG/i.test(voice.lang))
-            || player.getVoices().find((voice) => /^en/i.test(voice.lang));
+        const voices = player.getVoices();
+        const selectedVoice = voiceSelect.value === 'auto'
+            ? voices.find((voice) => /^en-NG/i.test(voice.lang)) || voices.find((voice) => /^en/i.test(voice.lang))
+            : voices.find((voice) => voice.voiceURI === voiceSelect.value);
+        const englishVoice = selectedVoice || voices.find((voice) => /^en-NG/i.test(voice.lang))
+            || voices.find((voice) => /^en/i.test(voice.lang));
         if (englishVoice) utterance.voice = englishVoice;
+        utterance.rate = Number(rateInput.value);
         utterance.onend = () => {
             if (generation !== playbackGeneration) return;
             currentChunk += 1;
@@ -163,4 +197,7 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
     });
 
     setButtons();
+    if (!player.getVoices().some((voice) => /^en-NG/i.test(voice.lang))) {
+        status.textContent = 'Your device has no Nigerian English voice installed. The default English voice will be used; available voices can be selected above.';
+    }
 });
