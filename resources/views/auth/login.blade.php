@@ -6,6 +6,7 @@
 
     <h2 class="auth-title">Sign in to your account</h2>
     <p class="auth-subtitle">Continue your learning journey.</p>
+    <x-auth.social-providers />
     <form class="auth-form" method="POST" action="{{ route('login.store') }}">
         @csrf
         <label for="email">Email address</label>

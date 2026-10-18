@@ -6,7 +6,9 @@
     "license": "proprietary",
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^13.0"
+        "laravel/framework": "^13.0",
+        "laravel/socialite": "^5.31",
+        "socialiteproviders/apple": "^6.1"
     },
     "autoload": {
         "psr-4": {

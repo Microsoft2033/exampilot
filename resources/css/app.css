@@ -156,3 +156,5 @@ img,svg,video,canvas{max-width:100%;height:auto}
  .auth-back{left:clamp(20px,7vw,40px)}
 }
 @media(max-width:420px){.auth-story{min-height:150px}.auth-form-side{padding-top:24px}.auth-title{font-size:1.45rem}}
+.social-auth{margin:0 0 17px}.social-auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.social-auth-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:8px 10px;border:1px solid #dce5ef;border-radius:8px;background:#fff;color:#1e3554;text-decoration:none;font-size:.74rem;font-weight:700;transition:border-color .15s,background .15s,box-shadow .15s}.social-auth-button:hover{border-color:#a9c7e9;background:#f8fbff;box-shadow:0 3px 10px #1b4c7c0d}.social-auth-button:focus-visible{outline:3px solid #2478d733;outline-offset:2px}.social-auth-button svg{width:17px;height:17px;flex:0 0 auto}.social-auth-divider{display:flex;align-items:center;gap:12px;margin-top:17px;color:#8290a1;font-size:.66rem}.social-auth-divider::before,.social-auth-divider::after{height:1px;flex:1;background:#e8edf3;content:""}
+@media(max-width:420px){.social-auth-buttons{grid-template-columns:1fr}}

@@ -11,6 +11,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\QuestionReportController;
+use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StudentWorkspaceController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
@@ -25,6 +26,12 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
     Route::get('/register', [AuthController::class, 'showRegistration'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:registration')->name('register.store');
+    Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
+        ->whereIn('provider', ['google', 'apple'])->middleware('throttle:6,1')->name('oauth.redirect');
+    Route::get('/auth/google/callback', [SocialAuthController::class, 'googleCallback'])
+        ->middleware('throttle:10,1')->name('oauth.google.callback');
+    Route::post('/auth/apple/callback', [SocialAuthController::class, 'appleCallback'])
+        ->middleware('throttle:10,1')->name('oauth.apple.callback');
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
     Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password-reset')->name('password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');

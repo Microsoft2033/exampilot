@@ -12,7 +12,7 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
 
 ## Local setup
 
-1. Install PHP 8.3+ with `pdo_mysql`, Composer, Node.js, npm, and MySQL 8.0+ (or a compatible MariaDB release).
+1. Install PHP 8.3+ with `pdo_mysql` and `sodium`, Composer, Node.js, npm, and MySQL 8.0+ (or a compatible MariaDB release). On Windows, enable `extension=php_sodium.dll` in the active `php.ini`.
 2. Install PHP dependencies with `composer install`.
 3. Copy `.env.example` to `.env` if it does not exist, then generate an application key:
 
@@ -45,6 +45,17 @@ ExamPilot is a mobile-first examination preparation platform for Nigerian learne
    ```
 
 The landing page is available at `http://localhost:8000`. Laravel's `/up` endpoint provides the framework health response. Do not place real provider credentials or student data in development.
+
+## Google and Apple sign-in
+
+Sign-in and registration share the Google and Apple buttons. Each provider links to the same student account when its verified email matches an existing account. Provider credentials are never stored in the repository; put them only in `.env`.
+
+1. Create a Google OAuth web client and register `GOOGLE_REDIRECT_URI` as an authorized redirect URI.
+2. Configure Sign in with Apple for a Services ID, enable it for the app's domain, and register `APPLE_REDIRECT_URI` as its return URL. Set `APPLE_CLIENT_SECRET` to a current Apple client secret JWT. Apple signing keys and client secrets need to be kept current.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APPLE_CLIENT_ID`, and `APPLE_CLIENT_SECRET` in `.env`, then clear cached configuration with `php artisan config:clear`.
+4. Apple callback testing needs a public HTTPS origin. Use an HTTPS development tunnel and register that exact origin and callback URL with Apple; plain `http://localhost` is not suitable for Apple's nonce cookie.
+
+If provider credentials are not set, the buttons remain visible and return a setup message when selected. The existing email and password sign-in remains available.
 
 ## Verification and operations
 

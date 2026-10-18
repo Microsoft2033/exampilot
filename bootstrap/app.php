@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
-        $middleware->validateCsrfTokens(except: ['billing/paystack/webhook']);
+        $middleware->validateCsrfTokens(except: ['billing/paystack/webhook', 'auth/apple/callback']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Keep framework error handling until product-specific reporting is configured.

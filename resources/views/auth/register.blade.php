@@ -6,6 +6,7 @@
 
     <h2 class="auth-title">Create your account</h2>
     <p class="auth-subtitle">Set up your student learning space.</p>
+    <x-auth.social-providers />
     <form class="auth-form" method="POST" action="{{ route('register.store') }}">
         @csrf
         <label for="name">Full name</label>
