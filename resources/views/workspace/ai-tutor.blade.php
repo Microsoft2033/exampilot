@@ -37,6 +37,9 @@
             <section class="panel ai-tutor-answer" aria-live="polite">
                 <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI-generated lesson</span><h2>Your lesson</h2></div><span class="ai-tutor-model">Gemini · {{ $lesson->model }}</span></div>
                 <div class="ai-tutor-answer-text">{{ $lesson->text }}</div>
+                @if (($lesson->usageMetadata['finish_reason'] ?? null) === 'MAX_TOKENS')
+                    <div class="ai-tutor-notice" role="status">This answer reached the response length limit and may be incomplete. Try a narrower topic or ask your tutor to continue.</div>
+                @endif
                 <div class="ai-voice-controls" data-ai-voice-controls>
                     <button class="primary-button" type="button" data-ai-voice-action="play"><span aria-hidden="true">🔊</span> Read answer aloud</button>
                     <button class="admin-outline-button" type="button" data-ai-voice-action="pause" disabled>Pause</button>
