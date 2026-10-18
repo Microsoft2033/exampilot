@@ -66,7 +66,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/mock-exams', [MockExamController::class, 'index'])->name('mock-exams.index');
         Route::post('/mock-exams/attempts', [MockExamController::class, 'start'])->middleware('throttle:practice-start')->name('mock-exams.attempts.start');
         Route::get('/mock-exams/attempts/{attempt}', [MockExamController::class, 'show'])->name('mock-exams.attempts.show');
-        Route::post('/mock-exams/attempts/{attempt}/questions/{question}/answer', [MockExamController::class, 'answer'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.answer');
+        Route::post('/mock-exams/attempts/{attempt}/questions/{question}/answer', [MockExamController::class, 'answer'])->whereNumber('question')->middleware('throttle:practice-submit')->name('mock-exams.attempts.answer');
         Route::post('/mock-exams/attempts/{attempt}/submit', [MockExamController::class, 'submit'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.submit');
         Route::get('/subscriptions', [BillingController::class, 'index'])->name('billing.entitlements');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:billing-checkout')->name('billing.checkout');
