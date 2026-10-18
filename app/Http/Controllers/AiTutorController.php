@@ -7,6 +7,7 @@ use App\Models\CreditAccount;
 use App\Models\CreditLedgerEntry;
 use App\Models\AiFeedbackReport;
 use App\Models\AiRequest;
+use App\Models\AiTutorConversation;
 use App\Services\Ai\TopicTutorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +19,8 @@ final class AiTutorController
 {
     public function index(Request $request): View
     {
-        return view('workspace.ai-tutor', [
+        return view('workspace.ai-tutor', $this->viewData($request) + [
             'idempotencyKey' => (string) Str::uuid(),
-            'aiEnabled' => (bool) config('ai.enabled', false),
-            'creditBalance' => (int) CreditAccount::query()->where('user_id', $request->user()->id)->value('available_credits'),
-            'creditEntries' => CreditLedgerEntry::query()->where('user_id', $request->user()->id)->latest('id')->paginate(10),
-            'creditCost' => (int) config('ai.topic_credit_cost', 1),
         ]);
     }
 
@@ -35,27 +32,80 @@ final class AiTutorController
             'idempotency_key' => ['required', 'uuid'],
         ]);
 
+        $firstPrompt = trim((string) ($validated['focus'] ?? ''));
+        if ($firstPrompt === '') $firstPrompt = "Teach me about: {$validated['topic']}";
+
         try {
             $lesson = $tutor->teach($request->user(), $validated['topic'], $validated['focus'] ?? null, $validated['idempotency_key']);
         } catch (AiTutorProviderException $exception) {
             report($exception);
-
             return redirect()->route('ai-tutor.index')
                 ->withInput($request->only('topic', 'focus'))
                 ->withErrors(['ai' => 'The AI tutor could not complete that lesson. Any reserved credits have been returned. Please try again.']);
         }
 
-        return view('workspace.ai-tutor', [
+        $conversation = AiTutorConversation::query()->create([
+            'user_id' => $request->user()->id,
+            'topic' => trim($validated['topic']),
+        ]);
+        $conversation->messages()->create(['role' => 'user', 'content' => $firstPrompt]);
+        $conversation->messages()->create([
+            'role' => 'assistant', 'content' => $lesson['result']->text, 'ai_request_id' => $lesson['request']->id,
+            'was_truncated' => ($lesson['result']->usageMetadata['finish_reason'] ?? null) === 'MAX_TOKENS',
+        ]);
+
+        return redirect()->route('ai-tutor.conversations.show', $conversation);
+    }
+
+    public function show(Request $request, AiTutorConversation $conversation): View
+    {
+        abort_unless($conversation->user_id === $request->user()->id, 404);
+        $conversation->load(['messages.aiRequest']);
+        $latestAssistantMessage = $conversation->messages->where('role', 'assistant')->last();
+
+        return view('workspace.ai-tutor', $this->viewData($request) + [
+            'conversation' => $conversation,
+            'latestAssistantMessage' => $latestAssistantMessage,
             'idempotencyKey' => (string) Str::uuid(),
-            'aiEnabled' => true,
+        ]);
+    }
+
+    public function reply(Request $request, AiTutorConversation $conversation, TopicTutorService $tutor): RedirectResponse
+    {
+        abort_unless($conversation->user_id === $request->user()->id, 404);
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'min:1', 'max:1000'],
+            'idempotency_key' => ['required', 'uuid'],
+        ]);
+        try {
+            $reply = $tutor->continueConversation($request->user(), $conversation, trim($validated['message']), $validated['idempotency_key']);
+        } catch (AiTutorProviderException $exception) {
+            report($exception);
+
+            return redirect()->route('ai-tutor.conversations.show', $conversation)
+                ->withInput(['message' => $validated['message']])
+                ->withErrors(['ai' => 'The tutor could not answer this message. Any reserved credits have been returned. Please try again.']);
+        }
+
+        $conversation->messages()->create(['role' => 'user', 'content' => trim($validated['message'])]);
+        $conversation->messages()->create([
+            'role' => 'assistant', 'content' => $reply['result']->text, 'ai_request_id' => $reply['request']->id,
+            'was_truncated' => ($reply['result']->usageMetadata['finish_reason'] ?? null) === 'MAX_TOKENS',
+        ]);
+
+        return redirect()->route('ai-tutor.conversations.show', $conversation);
+    }
+
+    /** @return array<string, mixed> */
+    private function viewData(Request $request): array
+    {
+        return [
+            'aiEnabled' => (bool) config('ai.enabled', false),
             'creditBalance' => (int) CreditAccount::query()->where('user_id', $request->user()->id)->value('available_credits'),
             'creditEntries' => CreditLedgerEntry::query()->where('user_id', $request->user()->id)->latest('id')->paginate(10),
             'creditCost' => (int) config('ai.topic_credit_cost', 1),
-            'lesson' => $lesson['result'],
-            'lessonRequest' => $lesson['request'],
-            'topic' => $validated['topic'],
-            'focus' => $validated['focus'] ?? '',
-        ]);
+            'recentConversations' => AiTutorConversation::query()->where('user_id', $request->user()->id)->latest('updated_at')->limit(8)->get(),
+        ];
     }
 
     public function feedback(Request $request): \Illuminate\Http\JsonResponse|RedirectResponse
@@ -80,6 +130,6 @@ final class AiTutorController
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Thanks. Your feedback helps us improve the tutor.'])
-            : redirect()->route('ai-tutor.index')->with('status', 'Thanks. Your feedback helps us improve the tutor.');
+            : back()->with('status', 'Thanks. Your feedback helps us improve the tutor.');
     }
 }

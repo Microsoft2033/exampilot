@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading">
-        <div><h1>AI Tutor</h1><p>Choose a topic and get a clear, step-by-step lesson with Gemini.</p></div>
+        <div><h1>AI Tutor</h1><p>Explore a topic and ask follow-up questions as you learn.</p></div>
     </div>
 
     @if (session('status'))<div class="ai-tutor-notice">{{ session('status') }}</div>@endif
@@ -16,6 +16,30 @@
             @if (!$aiEnabled)
                 <div class="ai-tutor-notice" role="status">The AI Tutor is currently unavailable while Gemini is being configured. Your request will not be sent.</div>
             @endif
+            @if ($recentConversations->isNotEmpty())
+                <nav class="ai-tutor-recent" aria-label="Recent tutor conversations">
+                    <strong>Recent conversations</strong>
+                    @foreach ($recentConversations as $recentConversation)
+                        <a href="{{ route('ai-tutor.conversations.show', $recentConversation) }}">{{ $recentConversation->topic }}</a>
+                    @endforeach
+                </nav>
+            @endif
+            @isset($conversation)
+                <form method="POST" action="{{ route('ai-tutor.conversations.reply', $conversation) }}" class="ai-tutor-form">
+                    @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+                    <label for="message">Ask a follow-up about {{ $conversation->topic }}</label>
+                    <textarea id="message" name="message" rows="3" maxlength="1000" required placeholder="Ask for another example, a simpler explanation, or a practice question" @disabled(!$aiEnabled)>{{ old('message') }}</textarea>
+                    @error('message')<span class="field-error">{{ $message }}</span>@enderror
+                    <div class="ai-tutor-submit-row">
+                        <span>{{ $creditCost }} credit per response · {{ number_format($creditBalance) }} available</span>
+                        <div class="ai-tutor-submit-actions">
+                            <a class="admin-outline-button" href="{{ route('ai-tutor.index') }}">New conversation</a>
+                            <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Send follow-up</button>
+                        </div>
+                    </div>
+                </form>
+            @else
             <form method="POST" action="{{ route('ai-tutor.topic') }}" class="ai-tutor-form">
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
@@ -28,19 +52,23 @@
                 <div class="ai-tutor-submit-row">
                     <span>{{ $creditCost }} credit per lesson · {{ number_format($creditBalance) }} available</span>
                     <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Start learning</button>
-                    @isset($lesson)<a class="admin-outline-button" href="{{ route('ai-tutor.index') }}">Clear question</a>@endisset
                 </div>
             </form>
+            @endisset
             <p class="ai-tutor-disclaimer">Lessons are AI-generated learning support and may contain mistakes. Check important information with your teacher or approved study materials.</p>
         </section>
 
-        @isset($lesson)
+        @isset($conversation)
+            @foreach ($conversation->messages as $message)
+                @if ($message->role === 'user')
+                    <article class="ai-tutor-user-message"><span>You</span><p>{{ $message->content }}</p></article>
+                @else
             <section class="panel ai-tutor-answer" aria-live="polite">
-                <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI-generated lesson</span><h2>Your lesson</h2></div><span class="ai-tutor-model">Gemini · {{ $lesson->model }}</span></div>
-                <div class="ai-tutor-answer-text">{{ $lesson->text }}</div>
-                @if (($lesson->usageMetadata['finish_reason'] ?? null) === 'MAX_TOKENS')
-                    <div class="ai-tutor-notice" role="status">This answer reached the response length limit and may be incomplete. Try a narrower topic or ask your tutor to continue.</div>
-                @endif
+            <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI tutor</span><h2>Tutor response</h2></div><span class="ai-tutor-model">{{ $message->aiRequest?->provider ?? 'Gemini' }} · {{ $message->aiRequest?->model }}</span></div>
+                <div class="ai-tutor-answer-text">{{ $message->content }}</div>
+            @if ($message->was_truncated)
+                <div class="ai-tutor-notice" role="status">This answer reached the response length limit and may be incomplete. You can ask the tutor to continue.</div>
+            @endif
                 <div class="ai-voice-controls" data-ai-voice-controls>
                     <button class="primary-button" type="button" data-ai-voice-action="play"><span aria-hidden="true">🔊</span> Read answer aloud</button>
                     <button class="admin-outline-button" type="button" data-ai-voice-action="pause" disabled>Pause</button>
@@ -51,11 +79,14 @@
                     <span class="ai-voice-status" role="status" aria-live="polite">Uses voice playback supported by your browser.</span>
                 </div>
             </section>
+                @endif
+            @endforeach
+            @if ($latestAssistantMessage?->aiRequest)
             <section class="panel ai-feedback-panel" aria-labelledby="ai-feedback-heading">
                 <div class="ai-feedback-panel-heading"><div><span class="ai-feedback-icon" aria-hidden="true">✎</span><div><h2 id="ai-feedback-heading">Share feedback</h2><p>Help us improve your AI tutor experience.</p></div></div><span class="ai-generated-badge">Optional</span></div>
                 <form class="ai-tutor-feedback" data-ai-feedback-form method="POST" action="{{ route('ai-tutor.feedback') }}">
                     @csrf
-                    <input type="hidden" name="request_id" value="{{ $lessonRequest->public_id }}">
+                    <input type="hidden" name="request_id" value="{{ $latestAssistantMessage->aiRequest->public_id }}">
                     <div class="ai-feedback-fields">
                         <label for="feedback-rating">Was this lesson helpful?<select id="feedback-rating" name="rating"><option value="helpful">Yes, it helped</option><option value="unhelpful">Needs improvement</option></select></label>
                         <label for="feedback-type">What should we review?<select id="feedback-type" name="feedback_type"><option value="">Choose a reason (optional)</option><option value="incorrect">Possibly incorrect</option><option value="unclear">Unclear explanation</option><option value="off_topic">Did not answer my topic</option><option value="unsafe">Concerning content</option><option value="other">Other issue</option></select></label>
@@ -64,6 +95,7 @@
                     <span class="ai-feedback-status" aria-live="polite"></span>
                 </form>
             </section>
+            @endif
         @endisset
     </div>
 
