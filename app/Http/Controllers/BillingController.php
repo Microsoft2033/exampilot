@@ -22,7 +22,27 @@ class BillingController
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhere('effective_until', '>', now()))])->orderBy('name')->get()
             ->filter(fn ($product) => $product->prices->isNotEmpty() && $product->entitlements->isNotEmpty());
         $checkoutKeys = $products->mapWithKeys(fn ($product) => [$product->id => (string) Str::uuid()]);
-        return view('billing.index', ['entitlements' => $entitlements->activeFor($request->user()), 'products' => $products, 'checkoutKeys' => $checkoutKeys]);
+        $payments = Payment::query()->where('user_id', $request->user()->id)
+            ->with(['order.items'])->latest('id')->paginate(10);
+
+        return view('billing.index', [
+            'entitlements' => $entitlements->activeFor($request->user()),
+            'products' => $products,
+            'checkoutKeys' => $checkoutKeys,
+            'payments' => $payments,
+        ]);
+    }
+
+    public function receipt(Request $request, Payment $payment): View|RedirectResponse
+    {
+        abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
+        if ($payment->status !== 'successful') {
+            return redirect()->route('billing.entitlements')->with('status', 'A receipt is available after payment is confirmed.');
+        }
+
+        $payment->load(['order.items']);
+
+        return view('billing.receipt', compact('payment'));
     }
 
     public function checkout(Request $request, PaymentService $payments): RedirectResponse

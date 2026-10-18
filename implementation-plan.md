@@ -303,7 +303,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 11. Phase 6 — Monetization, payments, and entitlements
 
-**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. No products or prices are seeded or published because the business-model document labels its prices as hypotheses. Refund/chargeback handling, payment history/receipts, and launch configuration remain open.
+**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. The learner subscription page now shows configured plan benefits, active access grants, payment history, and printable receipts for confirmed transactions. No products or prices are seeded or published because the business-model document labels its prices as hypotheses; feature gating must follow the approved free/paid matrix. Refund/chargeback handling and launch configuration remain open.
 
 ### Tasks
 
@@ -317,7 +317,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [x] Add a scheduled reconciliation command for pending transactions.
 - [ ] Handle failure, pending, expiry, cancellation, refund, and chargeback states end to end.
 - [x] Grant entitlements only after server-verified payment, using a purchase-time entitlement snapshot.
-- [ ] Add receipts/payment history without exposing sensitive provider data.
+- [x] Add receipts/payment history without exposing sensitive provider data.
 - [ ] Add audit records for manual adjustments and refunds.
 - [x] Test duplicate and invalid-signature webhook scenarios, provider amount mismatch, and idempotent fulfillment.
 - [ ] Add operational tests and workflows for delayed/out-of-order provider events, refunds, and chargebacks.
