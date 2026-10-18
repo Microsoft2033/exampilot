@@ -53,6 +53,8 @@ final class AiTutorController
             'creditCost' => (int) config('ai.topic_credit_cost', 1),
             'lesson' => $lesson['result'],
             'lessonRequest' => $lesson['request'],
+            'topic' => $validated['topic'],
+            'focus' => $validated['focus'] ?? '',
         ]);
     }
 

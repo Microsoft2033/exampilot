@@ -20,14 +20,15 @@
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
                 <label for="topic">Topic</label>
-                <input id="topic" name="topic" value="{{ old('topic') }}" maxlength="120" required placeholder="For example: quadratic equations" @disabled(!$aiEnabled)>
+                <input id="topic" name="topic" value="{{ old('topic', $topic ?? '') }}" maxlength="120" required placeholder="For example: quadratic equations" @disabled(!$aiEnabled)>
                 @error('topic')<span class="field-error">{{ $message }}</span>@enderror
                 <label for="focus">What would you like help with? <span>(optional)</span></label>
-                <textarea id="focus" name="focus" rows="4" maxlength="1000" placeholder="For example: how to factorise and solve them" @disabled(!$aiEnabled)>{{ old('focus') }}</textarea>
+                <textarea id="focus" name="focus" rows="4" maxlength="1000" placeholder="For example: how to factorise and solve them" @disabled(!$aiEnabled)>{{ old('focus', $focus ?? '') }}</textarea>
                 @error('focus')<span class="field-error">{{ $message }}</span>@enderror
                 <div class="ai-tutor-submit-row">
                     <span>{{ $creditCost }} credit per lesson · {{ number_format($creditBalance) }} available</span>
                     <button class="primary-button" type="submit" @disabled(!$aiEnabled)>Start learning</button>
+                    @isset($lesson)<a class="admin-outline-button" href="{{ route('ai-tutor.index') }}">Clear question</a>@endisset
                 </div>
             </form>
             <p class="ai-tutor-disclaimer">Lessons are AI-generated learning support and may contain mistakes. Check important information with your teacher or approved study materials.</p>
