@@ -18,5 +18,8 @@ final readonly class ExternalQuestion
         public ?string $country = null,
         public ?string $sourceName = null,
         public ?string $attribution = null,
+        public ?string $explanation = null,
+        public ?string $imageUrl = null,
+        public ?string $institution = null,
     ) {}
 }

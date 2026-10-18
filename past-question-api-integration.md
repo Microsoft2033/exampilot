@@ -1,14 +1,14 @@
 # ExamPilot — ALOC Past Question API Integration
 
-**Status:** ALOC adapter and multi-provider registry implemented; student-facing federated search and import workflow not yet enabled
-**Goal:** Support multiple approved external examination-content providers through Laravel adapters, alongside ExamPilot's own licensed and authored question bank. ALOC is the first adapter, not the exclusive source.
+**Status:** ALOC and SdashAPI adapters plus the multi-provider registry are implemented; student-facing federated search and import workflow are not yet enabled
+**Goal:** Support multiple approved external examination-content providers through Laravel adapters, alongside ExamPilot's own licensed and authored question bank. ALOC and SdashAPI are the first adapters, not exclusive sources.
 **Stack:** Laravel, PHP, MySQL, Laravel HTTP client, queues and scheduled jobs.
 
 > **Rights warning:** An API key is technical access, not automatically permission to store, redistribute, download offline, or process content with AI. Obtain written confirmation of the rights for each intended use before production imports.
 
 ## 1. Decision
 
-ALOC Station is the first configured external question API. Laravel calls each provider through a server-side adapter and normalizes responses into shared ExamPilot DTOs. The provider registry can search enabled providers independently, preserving each provider's cursor and reporting a provider failure without discarding other providers' results. Add a new adapter and provider configuration for every additional API; do not put provider-specific HTTP or rights assumptions in the shared question workflow. The student browser must never call a provider directly or receive its API key.
+ALOC Station and SdashAPI are implemented as external question API adapters. Laravel calls each provider through its server-side adapter and normalizes responses into shared ExamPilot DTOs. The provider registry can search enabled providers independently, preserving each provider's cursor and reporting a provider failure without discarding other providers' results. ALOC uses opaque cursor pagination; SdashAPI V1 returns an object for a one-question response or an array for a batch and does not document pagination. Add a new adapter and provider configuration for every additional API; do not put provider-specific HTTP or rights assumptions in the shared question workflow. Both adapters remain disabled by default until credentials, plan access, and permitted use are confirmed. Each registry entry also requires `*_RIGHTS_APPROVED=true`; otherwise it stays out of federated searches. The student browser must never call a provider directly or receive its API key.
 
 External API sources and ExamPilot's local question bank are distinct source types. Licensed imports and ExamPilot-authored questions are stored and reviewed in the local bank through the content workflow. API responses remain provider-owned and may be served or cached only as permitted by that provider's current plan and terms. Keep source identity, attribution, and permitted use visible to the application for every question.
 
@@ -40,6 +40,14 @@ Official references:
 The docs currently show a `dev.aloc.com.ng` base URL while labeling it as the production base in endpoint documentation. Confirm the correct production URL, account tier, credits, quota, and rights directly with ALOC before enabling live production use.
 
 ALOC's published terms allow operational response caching for up to 48 hours, prohibit bulk cold mirroring and systematic crawling, and require an active paid plan for commercial delivery. The free sandbox is for non-commercial evaluation and requires visible ALOC attribution when serving retrieved questions. Do not persist full question content, publish it, serve it commercially, cache it, send it to AI, or package it offline unless the applicable ALOC plan and written rights permit that specific use. Never use ALOC content to train, fine-tune, distill, evaluate, or benchmark third-party AI models.
+
+## 2.1 Additional adapter: SdashAPI
+
+SdashAPI V1 uses `GET /api/v1/q`, the `AccessToken` header, and `subject`, `type`, `year`, and `limit` filters. One request can return up to 50 questions; when the limit is one, `data` is an object, and for larger batches it is an array. Its V1 endpoint does not document a pagination cursor, so the adapter rejects continuation cursors instead of silently repeating the same questions. The normalized response preserves source name, answer, solution, passage, image URL, exam context, and institution where provided.
+
+Set `SDASHAPI_API_KEY`, `SDASHAPI_ENABLED=true`, and `SDASHAPI_RIGHTS_APPROVED=true` only after confirming the applicable rights for the intended use. SdashAPI's current pricing page describes its free sandbox as testing/development only. Its current terms permit commercial in-app use on eligible paid plans but distinguish that from permanent dataset mirroring; standard plans do not authorize bulk permanent copies, which require a separate dataset licence. Confirm the current plan's rights and limits before enabling student access or local imports.
+
+References: [SdashAPI API documentation](https://sdashapi.com/docs), [pricing](https://sdashapi.com/pricing), and [developer terms](https://sdashapi.com/Terms-of-Service).
 
 ### Practice-session integration gate
 

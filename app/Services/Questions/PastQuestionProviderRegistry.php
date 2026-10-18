@@ -29,6 +29,12 @@ final class PastQuestionProviderRegistry
                 'disabled',
             );
         }
+        if (! ($definition['rights_approved'] ?? false)) {
+            throw new PastQuestionProviderException(
+                "Past-question provider [{$key}] has no approved usage rights configured.",
+                'rights_not_confirmed',
+            );
+        }
 
         if (isset($this->instances[$key])) {
             return $this->instances[$key];
@@ -58,7 +64,8 @@ final class PastQuestionProviderRegistry
     {
         return array_values(array_keys(array_filter(
             $this->definitions,
-            static fn (array $definition): bool => (bool) ($definition['enabled'] ?? false),
+            static fn (array $definition): bool => (bool) ($definition['enabled'] ?? false)
+                && (bool) ($definition['rights_approved'] ?? false),
         )));
     }
 

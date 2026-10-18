@@ -25,6 +25,9 @@ final class AlocAdapter implements PastQuestionProvider
         if (! $provider['enabled'] || blank($provider['api_key'])) {
             throw new PastQuestionProviderException('ALOC question access is not configured.', 'disabled');
         }
+        if (! ($provider['rights_approved'] ?? false)) {
+            throw new PastQuestionProviderException('ALOC question usage rights have not been approved.', 'rights_not_confirmed');
+        }
 
         if (app()->environment('production') && ! Str::startsWith($provider['base_url'], 'https://')) {
             throw new PastQuestionProviderException('ALOC must use HTTPS in production.', 'invalid_configuration');
@@ -102,6 +105,8 @@ final class AlocAdapter implements PastQuestionProvider
                 country: is_string($item['country'] ?? null) ? $item['country'] : null,
                 sourceName: config('past_questions.providers.aloc.name', 'ALOC Station'),
                 attribution: config('past_questions.providers.aloc.attribution'),
+                explanation: is_string($item['solution'] ?? null) ? $item['solution'] : null,
+                imageUrl: is_string($item['image'] ?? null) && Str::startsWith($item['image'], 'https://') ? $item['image'] : null,
             );
         }
 
