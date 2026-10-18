@@ -18,4 +18,10 @@ return [
         'mode' => env('PAYSTACK_MODE', 'test'),
         'timeout' => (int) env('PAYSTACK_TIMEOUT', 15),
     ],
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'base_url' => 'https://generativelanguage.googleapis.com/v1beta',
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+    ],
 ];

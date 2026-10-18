@@ -157,6 +157,8 @@ For a first release, implement this as a Laravel modular monolith. Do not introd
 
 Do not call an AI provider directly from controllers or Blade templates. Define a provider interface and task-oriented adapter layer.
 
+**Provider decision:** ExamPilot will use the Gemini API for AI tutoring. The current adapter targets Google's server-side `generateContent` REST endpoint and records token usage metadata. Keep AI disabled until the deployment has a server-side Gemini API key, an approved model, provider terms/data handling, and a credit policy. Do not send ALOC- or SdashAPI-sourced content to Gemini while its source-specific AI-processing permission is false.
+
 ### Suggested interface
 
 ```php
@@ -1009,7 +1011,7 @@ Before public launch:
 
 ## 25. Decisions to confirm before production
 
-1. Which AI provider(s) meet quality, cost, latency, and data-handling needs?
+1. Which Gemini model meets quality, cost, latency, and data-handling needs?
 2. Which tasks are free, subscription-included, or credit-based?
 3. Are credits fixed per task or based on bounded usage tiers?
 4. What is the maximum daily AI spend and who can change it?

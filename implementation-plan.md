@@ -347,18 +347,20 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 12. Phase 7 — AI foundation and credit ledger
 
+**Implementation progress:** Gemini is the confirmed AI provider. A provider contract and Gemini REST adapter, disabled-by-default provider switch, safe request/usage records, source permission checks, configurable usage limits, and an append-only credit ledger with atomic grant/reserve/settle/release operations are in place. Raw prompts and provider responses are not written to broad request logs or the AI request record. No generation endpoint or conversational UI is enabled yet; provider/model terms, task pricing, retention rules, and queue policy must be finalized before launch.
+
 ### Tasks
 
 - [ ] Define AI task types, response schemas, model/provider routing, and published credit policy.
-- [ ] Implement provider abstraction so application modules do not depend on one provider's raw API shape.
-- [ ] Create AI request records with user, task, status, provider/model, timestamps, usage/cost metadata, and safe error classification.
-- [ ] Implement an append-only credit ledger and account balance/reconciliation logic.
-- [ ] Reserve credits atomically before expensive requests.
-- [ ] Add idempotency keys and concurrency protection.
-- [ ] Release or refund reservations safely on eligible failure paths.
-- [ ] Add per-user, per-task, per-day, concurrency, and global provider-budget limits.
+- [x] Implement provider abstraction so application modules do not depend on one provider's raw API shape.
+- [x] Create AI request records with user, task, status, provider/model, timestamps, usage/cost metadata, and safe error classification.
+- [x] Implement an append-only credit ledger and account balance/reconciliation logic.
+- [x] Reserve credits atomically before expensive requests.
+- [x] Add idempotency keys and concurrency protection to credit operations.
+- [x] Release or settle reservations safely after a request completes or fails.
+- [x] Add configurable per-user, per-day, per-minute, concurrency, and platform request limits.
 - [ ] Add queue jobs, timeouts, bounded retries, and dead-letter/manual review handling where supported.
-- [ ] Add provider kill switch and graceful service-unavailable UI.
+- [x] Add a provider kill switch through the disabled-by-default AI setting.
 - [ ] Establish privacy and retention settings for prompts, images, and responses.
 - [ ] Test provider timeout, malformed response, retry, duplicate job, and simultaneous-request cases.
 

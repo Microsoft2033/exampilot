@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\PastQuestionProvider;
 use App\Models\User;
 use App\Services\Questions\PastQuestionProviderRegistry;
+use App\Services\Ai\AiTutorProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,6 +20,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PastQuestionProviderRegistry::class, fn ($app): PastQuestionProviderRegistry =>
             new PastQuestionProviderRegistry($app, config('past_questions.providers', [])));
+        $this->app->singleton(AiTutorProviderRegistry::class, fn ($app): AiTutorProviderRegistry =>
+            new AiTutorProviderRegistry($app, config('ai.providers', [])));
         $this->app->bind(PastQuestionProvider::class, fn ($app): PastQuestionProvider =>
             $app->make(PastQuestionProviderRegistry::class)->default());
     }
