@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExamCatalogueController;
+use App\Http\Controllers\ExternalQuestionSearchController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Admin\ContentSourceController;
@@ -53,6 +54,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
         Route::get('/practice', [PracticeController::class, 'index'])->name('practice.index');
+        Route::get('/practice/external', ExternalQuestionSearchController::class)->middleware('throttle:30,1')->name('practice.external');
         Route::get('/practice/history', [PracticeController::class, 'history'])->name('practice.history');
         Route::post('/practice/sessions', [PracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.sessions.start');
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
