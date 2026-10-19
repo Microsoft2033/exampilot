@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ContentSourceController;
 use App\Http\Controllers\Admin\BillingCatalogController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
+use App\Http\Controllers\Admin\AiUsageController;
 use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
@@ -91,6 +92,9 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             Route::post('/products/{product}/publish', [BillingCatalogController::class, 'publish'])->name('products.publish');
             Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
         });
+
+        Route::get('/admin/ai-usage/ocr', [AiUsageController::class, 'ocr'])
+            ->middleware('can:ai.usage.view')->name('admin.ai-usage.ocr');
 
         Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');

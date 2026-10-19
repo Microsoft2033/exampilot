@@ -16,6 +16,7 @@ class ContentPermissionsSeeder extends Seeder
             'content.questions.manage' => 'Create and submit question drafts',
             'content.questions.review' => 'Verify answers and publish questions',
             'billing.catalog.manage' => 'Manage draft and published plans, prices, and feature access',
+            'ai.usage.view' => 'View AI provider usage and token totals',
         ])->mapWithKeys(fn (string $label, string $key): array => [
             $key => Permission::query()->updateOrCreate(['key' => $key], ['label' => $label]),
         ]);
