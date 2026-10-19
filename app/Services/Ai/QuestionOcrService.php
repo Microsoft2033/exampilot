@@ -9,16 +9,49 @@ use Throwable;
 
 final class QuestionOcrService
 {
+    public function __construct(private readonly GeminiQuestionImageReader $geminiReader) {}
+
     public function extract(UploadedFile $image): string
     {
-        $binary = trim((string) config('ocr.tesseract_binary', 'tesseract'));
-        if ($binary === '') {
-            throw new QuestionOcrException('Image reading is not configured. Please contact support or type the question instead.');
-        }
         $imagePath = $image->getRealPath();
         if (! is_string($imagePath) || ! is_file($imagePath)) {
             throw new QuestionOcrException('The uploaded image is no longer available. Please upload it again.');
         }
+
+        $text = $this->extractWithTesseract($imagePath);
+        if ($text !== null && mb_strlen($text) > 7000) {
+            throw new QuestionOcrException('This image contains too much text. Crop it to one question and try again.');
+        }
+
+        if ($text !== null && mb_strlen($text) >= 4) {
+            return $text;
+        }
+
+        if (! config('ocr.gemini_fallback_enabled', true)) {
+            throw new QuestionOcrException('We could not read enough text from that image. Try a clearer photo or type the question instead.');
+        }
+
+        try {
+            $text = trim($this->geminiReader->extract($image));
+        } catch (Throwable $exception) {
+            report($exception);
+            throw new QuestionOcrException('We could not read the question from this image. Try a clearer photo or type the question instead.', previous: $exception);
+        }
+
+        if (mb_strlen($text) < 4) {
+            throw new QuestionOcrException('We could not read enough text from that image. Try a clearer photo or type the question instead.');
+        }
+        if (mb_strlen($text) > 7000) {
+            throw new QuestionOcrException('This image contains too much text. Crop it to one question and try again.');
+        }
+
+        return $text;
+    }
+
+    private function extractWithTesseract(string $imagePath): ?string
+    {
+        $binary = trim((string) config('ocr.tesseract_binary', 'tesseract'));
+        if ($binary === '') return null;
 
         $process = new Process([
             $binary,
@@ -33,23 +66,16 @@ final class QuestionOcrService
             $process->run();
         } catch (Throwable $exception) {
             report($exception);
-            throw new QuestionOcrException('Tesseract could not read this image. Please contact support or type the question instead.', previous: $exception);
+            return null;
         }
 
         if (! $process->isSuccessful()) {
             report(new \RuntimeException('Tesseract OCR process failed: '.$process->getErrorOutput()));
-            throw new QuestionOcrException('Tesseract could not read this image. Try a clearer image or type the question instead.');
+            return null;
         }
 
         $text = trim(str_replace("\f", '', $process->getOutput()));
-        $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
-        if (mb_strlen(trim($text)) < 4) {
-            throw new QuestionOcrException('We could not find readable question text in that image. Try a clearer photo or type the question instead.');
-        }
-        if (mb_strlen($text) > 7000) {
-            throw new QuestionOcrException('This image contains too much text. Crop it to one question and try again.');
-        }
 
-        return $text;
+        return preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
     }
 }

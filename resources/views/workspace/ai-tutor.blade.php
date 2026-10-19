@@ -12,7 +12,7 @@
 
     @isset($questionPreview)
         <section class="panel ai-image-ocr-preview">
-            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">OCR</span><div><h2>Review the recognized question</h2><p>Tesseract can misread text, symbols, and diagrams. Correct the text before sending it to the tutor.</p></div></div>
+            <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">OCR</span><div><h2>Review the recognized question</h2><p>Image reading can misread text, symbols, and diagrams. Correct the text before sending it to the tutor.</p></div></div>
             <form method="POST" action="{{ route('ai-tutor.question') }}" class="ai-tutor-form">
                 @csrf
                 <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
@@ -85,7 +85,7 @@
             </details>
             <details class="ai-question-solver-entry" @if ($errors->has('image')) open @endif>
                 <summary>Upload a question image</summary>
-                <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract will read it first so you can review and correct the text before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
+                <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract reads it first; if it is unavailable or cannot read enough, Gemini will transcribe the image. Review and correct the text before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
                 <form method="POST" action="{{ route('ai-tutor.question.image') }}" enctype="multipart/form-data" class="ai-tutor-form">
                     @csrf
                     <label for="question-image">Question image</label>
