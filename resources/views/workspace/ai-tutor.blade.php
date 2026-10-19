@@ -169,4 +169,15 @@
         @endforelse
         @if($creditEntries->hasPages())<div class="admin-pagination">{{ $creditEntries->links() }}</div>@endif
     </section>
+    @if (isset($conversation) || isset($questionPreview))
+        <script>
+            (() => {
+                const navigation = performance.getEntriesByType('navigation')[0];
+
+                if (navigation?.type === 'reload') {
+                    window.location.replace(@json(route('ai-tutor.index')));
+                }
+            })();
+        </script>
+    @endif
 @endsection
