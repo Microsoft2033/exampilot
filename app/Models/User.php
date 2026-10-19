@@ -72,4 +72,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->roles()->whereHas('permissions', fn ($query) => $query->where('key', $permission))->exists();
     }
+
+    public function hasAdminAccess(): bool
+    {
+        return $this->roles()->whereIn('name', ['administrator', 'content_editor', 'content_reviewer'])->exists();
+    }
 }

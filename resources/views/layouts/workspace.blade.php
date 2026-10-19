@@ -21,11 +21,6 @@
                 <a class="side-link {{ request()->route('section') === 'study-resources' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">▧</span>Study Resources</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
                 <a class="side-link {{ request()->routeIs('billing.*') ? 'is-active' : '' }}" href="{{ route('billing.entitlements') }}"><span aria-hidden="true">◇</span>Subscriptions</a>
-                @can('content.questions.access')
-                    <a class="side-link {{ request()->routeIs('admin.content.*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.index') }}"><span aria-hidden="true">✎</span>Content admin</a>
-                @endcan
-                @can('ai.usage.view')<a class="side-link {{ request()->routeIs('admin.ai-usage.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-usage.ocr') }}"><span aria-hidden="true">AI</span>AI usage</a>@endcan
-                @can('billing.catalog.manage')<a class="side-link {{ request()->routeIs('admin.billing.*') ? 'is-active' : '' }}" href="{{ route('admin.billing.catalog') }}"><span aria-hidden="true">◇</span>Plan catalog</a>@endcan
             </nav>
             <a class="sidebar-profile" href="{{ route('profile.edit') }}"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Student account</small></span></a>
         </aside>
@@ -41,9 +36,6 @@
                         <a href="{{ route('workspace.section', 'study-resources') }}">Study resources</a>
                         <a href="{{ route('billing.entitlements') }}">Subscriptions</a>
                         <a href="{{ route('profile.edit') }}">Profile</a>
-                        @can('content.questions.access')<a href="{{ route('admin.content.questions.index') }}">Content admin</a>@endcan
-                        @can('billing.catalog.manage')<a href="{{ route('admin.billing.catalog') }}">Plan catalog</a>@endcan
-                        @can('ai.usage.view')<a href="{{ route('admin.ai-usage.ocr') }}">AI usage</a>@endcan
                         <a href="{{ route('home') }}">About ExamPilot</a>
                         <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
                     </nav>
@@ -57,7 +49,7 @@
         <a class="{{ request()->routeIs('practice.*', 'exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Practice</a>
         <a class="{{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">◷</span>Mock exams</a>
         <a class="{{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
-        <a class="{{ request()->route('section') === 'study-resources' || request()->route('section') === 'ai-tutor' || request()->routeIs('billing.*', 'profile.*', 'admin.content.*') ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">☰</span>More</a>
+        <a class="{{ request()->route('section') === 'study-resources' || request()->route('section') === 'ai-tutor' || request()->routeIs('billing.*', 'profile.*') ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">☰</span>More</a>
     </nav>
     @include('components.feedback-popup')
 </body>

@@ -39,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
             $user->hasPermission('content.sources.manage') || $user->hasPermission('content.sources.review'));
         Gate::define('content.questions.access', fn (User $user): bool =>
             $user->hasPermission('content.questions.manage') || $user->hasPermission('content.questions.review'));
+        Gate::define('admin.access', fn (User $user): bool => $user->hasAdminAccess());
+        Gate::define('student.access', fn (User $user): bool => $user->hasRole('student') && ! $user->hasAdminAccess());
 
         RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');

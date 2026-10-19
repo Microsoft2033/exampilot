@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#082f68">
+    <title>@yield('title', 'Admin dashboard') · ExamPilot Admin</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="workspace-body admin-body">
+    <div class="workspace-shell">
+        <aside class="sidebar" aria-label="Administrator navigation">
+            <a class="workspace-brand" href="{{ route('admin.dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
+            <nav class="side-nav">
+                <a class="side-link {{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
+                @can('content.questions.access')<a class="side-link {{ request()->routeIs('admin.content.questions.*', 'admin.content.topics.*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.index') }}">Question management</a>@endcan
+                @can('content.sources.access')<a class="side-link {{ request()->routeIs('admin.content.sources.*') ? 'is-active' : '' }}" href="{{ route('admin.content.sources.index') }}">Content sources</a>@endcan
+                @can('content.questions.review')<a class="side-link {{ request()->routeIs('admin.content.reports.*') ? 'is-active' : '' }}" href="{{ route('admin.content.reports.index') }}">Question reports</a>@endcan
+                @can('billing.catalog.manage')<a class="side-link {{ request()->routeIs('admin.billing.*') ? 'is-active' : '' }}" href="{{ route('admin.billing.catalog') }}">Plan catalog</a>@endcan
+                @can('ai.usage.view')<a class="side-link {{ request()->routeIs('admin.ai-usage.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-usage.ocr') }}">AI usage</a>@endcan
+            </nav>
+            <div class="sidebar-profile"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Administrator</small></span></div>
+        </aside>
+        <div class="workspace-main">
+            <header class="workspace-topbar">
+                <a class="mobile-brand" href="{{ route('admin.dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot Admin"></a>
+                <div class="topbar-note">Administration</div>
+                <div class="topbar-actions"><a class="topbar-home" href="{{ route('home') }}">View site</a><form method="POST" action="{{ route('admin.logout') }}">@csrf<button class="logout-button" type="submit">Sign out</button></form></div>
+            </header>
+            <main class="workspace-content">@yield('content')</main>
+        </div>
+    </div>
+    @include('components.feedback-popup')
+</body>
+</html>

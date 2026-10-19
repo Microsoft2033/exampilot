@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->authenticateSessions();
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin/*') ? route('admin.login') : route('login'));
         $middleware->validateCsrfTokens(except: ['billing/paystack/webhook', 'auth/apple/callback']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

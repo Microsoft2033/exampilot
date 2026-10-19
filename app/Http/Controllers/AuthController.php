@@ -97,6 +97,13 @@ class AuthController
             return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
         }
 
+        if ($request->user()->hasAdminAccess()) {
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+
+            return redirect()->route('admin.login')->with('status', 'Use the administrator sign-in page for this account.');
+        }
+
         $request->session()->regenerate();
         $user = $request->user();
         $user->forceFill(['last_login_at' => now()])->save();
@@ -111,8 +118,8 @@ class AuthController
     {
         $user = $request->user();
         $activity->audit($request, 'logout', $user, $user ? User::class : null, $user?->id);
-        Auth::logout();
-        $request->session()->invalidate();
+        Auth::guard('web')->logout();
+        $request->session()->regenerate();
         $request->session()->regenerateToken();
 
         return redirect()->route('home');

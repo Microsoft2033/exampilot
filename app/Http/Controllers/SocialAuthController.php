@@ -98,6 +98,9 @@ class SocialAuthController
                     if ($user->status !== 'active') {
                         throw new \DomainException('This account is not active. Contact support for help.');
                     }
+                    if ($user->hasAdminAccess()) {
+                        throw new \DomainException('Use the administrator sign-in page for this account.');
+                    }
 
                     $this->recordLogin($request, $activity, $user, $provider);
 
@@ -114,6 +117,9 @@ class SocialAuthController
                 if ($user) {
                     if ($user->status !== 'active') {
                         throw new \DomainException('This account is not active. Contact support for help.');
+                    }
+                    if ($user->hasAdminAccess()) {
+                        throw new \DomainException('Use the administrator sign-in page for this account.');
                     }
                     if (! $user->hasVerifiedEmail()) {
                         $user->forceFill(['email_verified_at' => now()])->save();
@@ -153,7 +159,9 @@ class SocialAuthController
                 return $user;
             });
         } catch (\DomainException $exception) {
-            return redirect()->route('login')->withErrors(['social' => $exception->getMessage()]);
+            $route = str_contains($exception->getMessage(), 'administrator sign-in') ? 'admin.login' : 'login';
+
+            return redirect()->route($route)->withErrors(['social' => $exception->getMessage()]);
         } catch (QueryException $exception) {
             $this->logFailure($provider, $exception);
 

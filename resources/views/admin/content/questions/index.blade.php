@@ -1,4 +1,4 @@
-@extends('layouts.workspace')
+@extends('layouts.admin')
 
 @section('title', 'Question bank administration')
 

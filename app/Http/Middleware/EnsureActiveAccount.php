@@ -14,11 +14,12 @@ class EnsureActiveAccount
         $user = $request->user();
 
         if ($user && $user->status !== 'active') {
-            Auth::logout();
-            $request->session()->invalidate();
+            $guard = Auth::getDefaultDriver();
+            Auth::guard($guard)->logout();
+            $request->session()->regenerate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors([
+            return redirect()->route($guard === 'admin' ? 'admin.login' : 'login')->withErrors([
                 'email' => 'This account is unavailable. Contact support if you need help.',
             ]);
         }

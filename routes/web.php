@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\BillingCatalogController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
 use App\Http\Controllers\Admin\AiUsageController;
+use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
@@ -42,6 +44,9 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset')->name('password.update');
 });
 
+Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->middleware('throttle:login')->name('admin.login');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('admin.login.store');
+
 Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verify', [AuthController::class, 'verificationNotice'])->name('verification.notice');
@@ -50,7 +55,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
     Route::post('/email/verification-notification', [AuthController::class, 'resendVerification'])
         ->middleware('throttle:6,1')->name('verification.send');
 
-    Route::middleware('verified')->group(function (): void {
+    Route::middleware(['verified', 'can:student.access'])->group(function (): void {
         Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
         Route::get('/ai-tutor', [AiTutorController::class, 'index'])->name('ai-tutor.index');
         Route::post('/ai-tutor/topic', [AiTutorController::class, 'teach'])->middleware('throttle:ai-tutor')->name('ai-tutor.topic');
@@ -83,7 +88,14 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/billing/paystack/callback', [BillingController::class, 'callback'])->middleware('throttle:billing-checkout')->name('billing.paystack.callback');
         Route::get('/subscriptions/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('billing.payments.receipt');
 
-        Route::prefix('admin/billing')->name('admin.billing.')->middleware('can:billing.catalog.manage')->group(function (): void {
+    });
+});
+
+Route::middleware(['auth:admin', EnsureActiveAccount::class, 'can:admin.access'])->prefix('admin')->group(function (): void {
+        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
+        Route::get('/dashboard', AdminDashboardController::class)->name('admin.dashboard');
+
+        Route::prefix('billing')->name('admin.billing.')->middleware('can:billing.catalog.manage')->group(function (): void {
             Route::get('/catalog', [BillingCatalogController::class, 'index'])->name('catalog');
             Route::post('/products', [BillingCatalogController::class, 'store'])->name('products.store');
             Route::put('/products/{product}', [BillingCatalogController::class, 'update'])->name('products.update');
@@ -93,10 +105,10 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
         });
 
-        Route::get('/admin/ai-usage/ocr', [AiUsageController::class, 'ocr'])
+        Route::get('/ai-usage/ocr', [AiUsageController::class, 'ocr'])
             ->middleware('can:ai.usage.view')->name('admin.ai-usage.ocr');
 
-        Route::prefix('admin/content')->name('admin.content.')->group(function (): void {
+        Route::prefix('content')->name('admin.content.')->group(function (): void {
             Route::middleware('can:content.sources.access')->get('/sources', [ContentSourceController::class, 'index'])->name('sources.index');
             Route::middleware('can:content.sources.manage')->group(function (): void {
                 Route::get('/sources/create', [ContentSourceController::class, 'create'])->name('sources.create');
@@ -133,7 +145,6 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             Route::post('/questions/{question}/retire', [AdminQuestionController::class, 'retire'])
                 ->middleware('can:content.questions.review')->name('questions.retire');
         });
-    });
 });
 
 Route::post('/billing/paystack/webhook', [BillingController::class, 'webhook'])->middleware('throttle:paystack-webhook')->name('billing.paystack.webhook');
