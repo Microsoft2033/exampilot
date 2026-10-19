@@ -22,7 +22,7 @@ final class AiUsageController
             ->selectRaw("SUM(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END) as successes")
             ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failures")
             ->selectRaw("SUM(CASE WHEN status = 'running' THEN 1 ELSE 0 END) as running")
-            ->selectRaw('COALESCE(SUM(input_tokens), 0) as input_tokens, COALESCE(SUM(output_tokens), 0) as output_tokens')
+            ->selectRaw('COALESCE(SUM(input_tokens), 0) as input_tokens, COALESCE(SUM(output_tokens), 0) as output_tokens, SUM(estimated_cost_usd) as estimated_cost_usd')
             ->groupByRaw('DATE(created_at)')
             ->orderByDesc('usage_date')
             ->get();
@@ -32,7 +32,7 @@ final class AiUsageController
             ->selectRaw('COUNT(*) as attempts')
             ->selectRaw("SUM(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END) as successes")
             ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failures")
-            ->selectRaw('COALESCE(SUM(input_tokens), 0) as input_tokens, COALESCE(SUM(output_tokens), 0) as output_tokens')
+            ->selectRaw('COALESCE(SUM(input_tokens), 0) as input_tokens, COALESCE(SUM(output_tokens), 0) as output_tokens, SUM(estimated_cost_usd) as estimated_cost_usd')
             ->first();
 
         $todayTotals = AiOcrUsage::query()
@@ -40,6 +40,7 @@ final class AiUsageController
             ->selectRaw('COUNT(*) as attempts')
             ->selectRaw("SUM(CASE WHEN status = 'succeeded' THEN 1 ELSE 0 END) as successes")
             ->selectRaw("SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failures")
+            ->selectRaw('SUM(estimated_cost_usd) as estimated_cost_usd')
             ->first();
 
         $globalLimit = (int) config('ocr.gemini_daily_limit_global', 100);
@@ -55,6 +56,8 @@ final class AiUsageController
             'globalLimit' => $globalLimit,
             'globalUsage' => $globalUsage,
             'globalUsagePercent' => $globalLimit > 0 ? min(100, (int) round($globalUsage / $globalLimit * 100)) : 0,
+            'ratesConfigured' => is_numeric(config('ocr.gemini_input_usd_per_million_tokens'))
+                && is_numeric(config('ocr.gemini_output_usd_per_million_tokens')),
         ]);
     }
 }

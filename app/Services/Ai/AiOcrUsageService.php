@@ -52,6 +52,8 @@ final class AiOcrUsageService
                 'user_id' => $user->id,
                 'provider' => 'gemini',
                 'model' => config('ai.model'),
+                'input_cost_per_million_usd' => $this->configuredRate('gemini_input_usd_per_million_tokens'),
+                'output_cost_per_million_usd' => $this->configuredRate('gemini_output_usd_per_million_tokens'),
                 'status' => 'running',
                 'idempotency_key' => $idempotencyKey,
                 'started_at' => $now,
@@ -61,11 +63,23 @@ final class AiOcrUsageService
 
     public function complete(AiOcrUsage $usage, string $model, ?int $inputTokens, ?int $outputTokens): void
     {
+        $estimatedCost = null;
+        if ($inputTokens !== null && $outputTokens !== null
+            && $usage->input_cost_per_million_usd !== null
+            && $usage->output_cost_per_million_usd !== null) {
+            $estimatedCost = round(
+                ($inputTokens * (float) $usage->input_cost_per_million_usd
+                    + $outputTokens * (float) $usage->output_cost_per_million_usd) / 1_000_000,
+                10,
+            );
+        }
+
         $usage->update([
             'model' => Str::limit($model, 120, ''),
             'status' => 'succeeded',
             'input_tokens' => $inputTokens,
             'output_tokens' => $outputTokens,
+            'estimated_cost_usd' => $estimatedCost,
             'completed_at' => now(),
         ]);
     }
@@ -84,5 +98,12 @@ final class AiOcrUsageService
         return (int) DB::table('ai_ocr_daily_budgets')
             ->where('bucket_key', 'user:'.$user->id.':'.now()->toDateString())
             ->value('usage_count');
+    }
+
+    private function configuredRate(string $key): ?float
+    {
+        $rate = config('ocr.'.$key);
+
+        return is_numeric($rate) && (float) $rate >= 0 ? (float) $rate : null;
     }
 }

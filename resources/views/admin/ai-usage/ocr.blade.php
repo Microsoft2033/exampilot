@@ -30,13 +30,21 @@
         <article class="stat-card"><span class="stat-icon green" aria-hidden="true">✓</span><div><span>Successful in period</span><strong>{{ number_format((int) ($periodTotals->successes ?? 0)) }}</strong><small>Last {{ $days }} days</small></div></article>
         <article class="stat-card"><span class="stat-icon orange" aria-hidden="true">!</span><div><span>Failed in period</span><strong>{{ number_format((int) ($periodTotals->failures ?? 0)) }}</strong><small>Last {{ $days }} days</small></div></article>
         <article class="stat-card"><span class="stat-icon purple" aria-hidden="true">#</span><div><span>Tokens in period</span><strong>{{ number_format((int) ($periodTotals->input_tokens ?? 0) + (int) ($periodTotals->output_tokens ?? 0)) }}</strong><small>{{ number_format((int) ($periodTotals->input_tokens ?? 0)) }} input · {{ number_format((int) ($periodTotals->output_tokens ?? 0)) }} output</small></div></article>
+        <article class="stat-card"><span class="stat-icon blue" aria-hidden="true">$</span><div><span>Estimated spend</span><strong>{{ !$ratesConfigured ? 'Not set' : ($periodTotals->estimated_cost_usd !== null ? '$'.number_format((float) $periodTotals->estimated_cost_usd, 8) : 'No token data') }}</strong><small>Last {{ $days }} days · USD</small></div></article>
     </section>
+    <p class="admin-ocr-cost-note">
+        @if ($ratesConfigured)
+            Estimates use the configured input and output rates for the selected Gemini model and the token counts returned by Gemini. They are not provider invoices.
+        @else
+            To show estimates, set <code>OCR_GEMINI_INPUT_USD_PER_MILLION_TOKENS</code> and <code>OCR_GEMINI_OUTPUT_USD_PER_MILLION_TOKENS</code> in the server environment using the rates for the configured Gemini model.
+        @endif
+    </p>
 
     <section class="panel admin-panel admin-ocr-daily" aria-labelledby="ocr-daily-heading">
         <div class="panel-heading"><div><h2 id="ocr-daily-heading">Daily usage</h2><p>Failed and in-progress requests are included in attempt totals.</p></div></div>
         <div class="admin-table-scroll">
             <table class="admin-table">
-                <thead><tr><th>Date</th><th>Attempts</th><th>Successes</th><th>Failures</th><th>Running</th><th>Input tokens</th><th>Output tokens</th></tr></thead>
+                <thead><tr><th>Date</th><th>Attempts</th><th>Successes</th><th>Failures</th><th>Running</th><th>Input tokens</th><th>Output tokens</th><th>Estimated USD</th></tr></thead>
                 <tbody>
                     @forelse ($dailyUsage as $day)
                         <tr>
@@ -47,9 +55,10 @@
                             <td>{{ number_format((int) $day->running) }}</td>
                             <td>{{ number_format((int) $day->input_tokens) }}</td>
                             <td>{{ number_format((int) $day->output_tokens) }}</td>
+                            <td>{{ $ratesConfigured && $day->estimated_cost_usd !== null ? '$'.number_format((float) $day->estimated_cost_usd, 8) : '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7"><div class="admin-empty"><strong>No Gemini OCR fallback usage yet</strong><span>Daily activity will appear here after an image requires Gemini reading.</span></div></td></tr>
+                        <tr><td colspan="8"><div class="admin-empty"><strong>No Gemini OCR fallback usage yet</strong><span>Daily activity will appear here after an image requires Gemini reading.</span></div></td></tr>
                     @endforelse
                 </tbody>
             </table>
