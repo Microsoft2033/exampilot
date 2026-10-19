@@ -2,6 +2,7 @@
 
 namespace App\Services\Ai;
 
+use App\DataTransferObjects\GeminiImageTextResult;
 use App\Exceptions\AiTutorProviderException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -9,7 +10,7 @@ use Throwable;
 
 final class GeminiQuestionImageReader
 {
-    public function extract(UploadedFile $image): string
+    public function extract(UploadedFile $image): GeminiImageTextResult
     {
         $apiKey = config('services.gemini.api_key');
         $model = config('ai.model');
@@ -65,6 +66,11 @@ final class GeminiQuestionImageReader
             throw new AiTutorProviderException('Gemini did not find readable question text.', 'empty_response');
         }
 
-        return trim($text);
+        return new GeminiImageTextResult(
+            text: trim($text),
+            model: (string) (data_get($response->json(), 'modelVersion') ?? $model),
+            inputTokens: is_numeric(data_get($response->json(), 'usageMetadata.promptTokenCount')) ? (int) data_get($response->json(), 'usageMetadata.promptTokenCount') : null,
+            outputTokens: is_numeric(data_get($response->json(), 'usageMetadata.candidatesTokenCount')) ? (int) data_get($response->json(), 'usageMetadata.candidatesTokenCount') : null,
+        );
     }
 }

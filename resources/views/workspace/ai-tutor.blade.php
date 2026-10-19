@@ -88,10 +88,11 @@
                 <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract reads it first; if it is unavailable or cannot read enough, Gemini will transcribe the image. Review and correct the text before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
                 <form method="POST" action="{{ route('ai-tutor.question.image') }}" enctype="multipart/form-data" class="ai-tutor-form">
                     @csrf
+                    <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
                     <label for="question-image">Question image</label>
                     <input id="question-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required @disabled(!$aiEnabled)>
                     @error('image')<span class="field-error">{{ $message }}</span>@enderror
-                    <div class="ai-tutor-submit-row"><span>OCR preview is free; solving uses {{ $creditCost }} credit.</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Read image with OCR</button></div>
+                    <div class="ai-tutor-submit-row"><span>OCR preview is free; solving uses {{ $creditCost }} credit. Gemini fallback uses today: {{ $ocrFallbackUsedToday }}/{{ $ocrFallbackDailyLimit }}.</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Read image with OCR</button></div>
                 </form>
             </details>
             @endunless

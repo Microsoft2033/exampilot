@@ -3,15 +3,19 @@
 namespace App\Services\Ai;
 
 use App\Exceptions\QuestionOcrException;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Symfony\Component\Process\Process;
 use Throwable;
 
 final class QuestionOcrService
 {
-    public function __construct(private readonly GeminiQuestionImageReader $geminiReader) {}
+    public function __construct(
+        private readonly GeminiQuestionImageReader $geminiReader,
+        private readonly AiOcrUsageService $usage,
+    ) {}
 
-    public function extract(UploadedFile $image): string
+    public function extract(UploadedFile $image, User $user, string $idempotencyKey): string
     {
         $imagePath = $image->getRealPath();
         if (! is_string($imagePath) || ! is_file($imagePath)) {
@@ -31,9 +35,13 @@ final class QuestionOcrService
             throw new QuestionOcrException('We could not read enough text from that image. Try a clearer photo or type the question instead.');
         }
 
+        $usage = $this->usage->begin($user, $idempotencyKey);
         try {
-            $text = trim($this->geminiReader->extract($image));
+            $result = $this->geminiReader->extract($image);
+            $this->usage->complete($usage, $result->model, $result->inputTokens, $result->outputTokens);
+            $text = trim($result->text);
         } catch (Throwable $exception) {
+            $this->usage->fail($usage, $exception instanceof \App\Exceptions\AiTutorProviderException ? $exception->category : 'ocr_error');
             report($exception);
             throw new QuestionOcrException('We could not read the question from this image. Try a clearer photo or type the question instead.', previous: $exception);
         }

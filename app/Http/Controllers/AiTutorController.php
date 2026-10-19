@@ -6,6 +6,7 @@ use App\Exceptions\AiTutorProviderException;
 use App\Exceptions\QuestionOcrException;
 use App\Models\CreditAccount;
 use App\Models\CreditLedgerEntry;
+use App\Models\AiOcrUsage;
 use App\Models\AiFeedbackReport;
 use App\Models\AiRequest;
 use App\Models\AiTutorConversation;
@@ -95,10 +96,11 @@ final class AiTutorController
     {
         $validated = $request->validate([
             'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=5000,max_height=5000'],
+            'idempotency_key' => ['required', 'uuid'],
         ]);
 
         try {
-            $questionPreview = $ocr->extract($validated['image']);
+            $questionPreview = $ocr->extract($validated['image'], $request->user(), $validated['idempotency_key']);
         } catch (QuestionOcrException $exception) {
             report($exception);
 
@@ -158,6 +160,8 @@ final class AiTutorController
             'creditBalance' => (int) CreditAccount::query()->where('user_id', $request->user()->id)->value('available_credits'),
             'creditEntries' => CreditLedgerEntry::query()->where('user_id', $request->user()->id)->latest('id')->paginate(10),
             'creditCost' => (int) config('ai.topic_credit_cost', 1),
+            'ocrFallbackUsedToday' => AiOcrUsage::query()->where('user_id', $request->user()->id)->where('created_at', '>=', now()->startOfDay())->count(),
+            'ocrFallbackDailyLimit' => (int) config('ocr.gemini_daily_limit_per_user', 3),
             'recentConversations' => AiTutorConversation::query()->where('user_id', $request->user()->id)->latest('updated_at')->limit(8)->get(),
         ];
     }
