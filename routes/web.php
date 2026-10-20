@@ -86,6 +86,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/subscriptions', [BillingController::class, 'index'])->name('billing.entitlements');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:billing-checkout')->name('billing.checkout');
         Route::get('/billing/paystack/callback', [BillingController::class, 'callback'])->middleware('throttle:billing-checkout')->name('billing.paystack.callback');
+        Route::post('/billing/payments/{payment}/verify', [BillingController::class, 'verifyPayment'])->middleware('throttle:billing-checkout')->name('billing.payments.verify');
         Route::get('/subscriptions/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('billing.payments.receipt');
 
     });

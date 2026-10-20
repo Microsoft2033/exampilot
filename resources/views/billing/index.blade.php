@@ -27,7 +27,7 @@
                 <ul class="external-question-options">@foreach($product->entitlements as $entitlement)<li>{{ str($entitlement->entitlement_key)->replace('.', ' · ')->replace('_', ' ')->title() }}@if(is_array($entitlement->value) && count($entitlement->value)) <span>({{ collect($entitlement->value)->map(fn ($value, $key) => str($key)->replace('_', ' ').' '.(is_scalar($value) ? $value : json_encode($value)))->join(', ') }})</span>@endif</li>@endforeach</ul>
                 @foreach($product->prices as $price)
                     <div class="practice-search-meta"><strong>{{ strtoupper($price->currency) }} {{ number_format((float) $price->amount, 2) }}@if($price->billing_interval) / {{ $price->interval_count ?: 1 }} {{ $price->billing_interval }}@endif</strong></div>
-                    <form method="POST" action="{{ route('billing.checkout') }}">@csrf<input type="hidden" name="price_id" value="{{ $price->id }}"><input type="hidden" name="idempotency_key" value="{{ $checkoutKeys[$product->id] }}"><button class="primary-button" type="submit">Continue to secure checkout</button></form>
+                    <form method="POST" action="{{ route('billing.checkout') }}">@csrf<input type="hidden" name="price_id" value="{{ $price->id }}"><input type="hidden" name="idempotency_key" value="{{ $checkoutKeys[$price->id] }}"><button class="primary-button" type="submit">Continue to secure checkout</button></form>
                 @endforeach
             </article>
         @empty
@@ -41,7 +41,7 @@
             <article class="practice-search-result">
                 <div class="practice-search-meta"><strong>{{ $payment->order?->items->pluck('product_name_snapshot')->filter()->unique()->join(', ') ?: 'ExamPilot purchase' }}</strong><span>{{ str($payment->status)->replace('_', ' ')->title() }}</span></div>
                 <p>{{ strtoupper($payment->currency) }} {{ number_format((float) $payment->amount, 2) }} · {{ $payment->created_at->timezone(config('app.timezone'))->format('M j, Y g:i A') }} · Ref {{ $payment->gateway_reference }}</p>
-                @if($payment->status === 'successful')<a class="admin-outline-button" href="{{ route('billing.payments.receipt', $payment) }}">View or print receipt</a>@elseif($payment->status === 'pending')<span>Payment confirmation is pending.</span>@elseif($payment->status === 'failed')<span>This payment was not completed.</span>@endif
+                @if($payment->status === 'successful')<a class="admin-outline-button" href="{{ route('billing.payments.receipt', $payment) }}">View or print receipt</a>@elseif($payment->status === 'pending')<span>Payment confirmation is pending.</span><form method="POST" action="{{ route('billing.payments.verify', $payment) }}">@csrf<button class="admin-outline-button" type="submit">Check payment status</button></form>@elseif($payment->status === 'failed')<span>This payment was not completed.</span>@endif
             </article>
         @empty
             <div class="admin-empty"><strong>No payments yet</strong><span>Completed purchases will appear here.</span></div>

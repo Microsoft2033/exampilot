@@ -21,7 +21,7 @@ class BillingController
             ->where('currency', 'NGN')->where('effective_from', '<=', now())
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhere('effective_until', '>', now()))])->orderBy('name')->get()
             ->filter(fn ($product) => $product->prices->isNotEmpty() && $product->entitlements->isNotEmpty());
-        $checkoutKeys = $products->mapWithKeys(fn ($product) => [$product->id => (string) Str::uuid()]);
+        $checkoutKeys = $products->flatMap(fn ($product) => $product->prices->mapWithKeys(fn ($price) => [$price->id => (string) Str::uuid()]));
         $payments = Payment::query()->where('user_id', $request->user()->id)
             ->with(['order.items'])->latest('id')->paginate(10);
 
@@ -69,6 +69,25 @@ class BillingController
         return redirect()->route('billing.entitlements')->with($paid ? 'success' : 'status', $paid
             ? 'Payment verified. Your access has been updated.'
             : 'Payment is not confirmed yet. You can return to this page later to check again.');
+    }
+
+    public function verifyPayment(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        abort_unless((int) $payment->user_id === (int) $request->user()->id, 404);
+        if ($payment->gateway !== 'paystack' || $payment->status !== 'pending') {
+            return redirect()->route('billing.entitlements')->with('status', 'This payment is no longer waiting for confirmation.');
+        }
+
+        try {
+            $paid = $payments->verifyAndFulfill($payment->gateway_reference);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return redirect()->route('billing.entitlements')->withErrors(['payment' => 'Paystack could not confirm the payment right now. You can check again shortly.']);
+        }
+
+        return redirect()->route('billing.entitlements')->with($paid ? 'success' : 'status', $paid
+            ? 'Payment verified. Your access has been updated.'
+            : 'Paystack has not confirmed this payment yet. You can check again later.');
     }
 
     public function webhook(Request $request, PaymentService $payments)
