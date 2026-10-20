@@ -14,11 +14,15 @@
             <a class="workspace-brand" href="{{ route('admin.dashboard') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
             <nav class="side-nav">
                 <a class="side-link {{ request()->routeIs('admin.dashboard') ? 'is-active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a>
-                @can('content.questions.access')<a class="side-link {{ request()->routeIs('admin.content.questions.*', 'admin.content.topics.*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.index') }}">Question management</a>@endcan
+                @can('content.questions.access')<a class="side-link {{ request()->routeIs('admin.content.questions.index', 'admin.content.questions.show', 'admin.content.questions.create', 'admin.content.questions.revise', 'admin.content.topics.*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.index') }}">Question management</a><a class="side-link {{ request()->routeIs('admin.content.questions.quality') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.quality') }}">Question quality</a>@endcan
+                @can('content.questions.access')<a class="side-link {{ request()->routeIs('admin.content.questions.bulk*') ? 'is-active' : '' }}" href="{{ route('admin.content.questions.bulk') }}">Question CSV tools</a>@endcan
                 @can('content.sources.access')<a class="side-link {{ request()->routeIs('admin.content.sources.*') ? 'is-active' : '' }}" href="{{ route('admin.content.sources.index') }}">Content sources</a>@endcan
                 @can('content.questions.review')<a class="side-link {{ request()->routeIs('admin.content.reports.*') ? 'is-active' : '' }}" href="{{ route('admin.content.reports.index') }}">Question reports</a>@endcan
                 @can('billing.catalog.manage')<a class="side-link {{ request()->routeIs('admin.billing.*') ? 'is-active' : '' }}" href="{{ route('admin.billing.catalog') }}">Plan catalog</a>@endcan
                 @can('ai.usage.view')<a class="side-link {{ request()->routeIs('admin.ai-usage.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-usage.ocr') }}">AI usage</a>@endcan
+                @can('ai.credits.adjust')<a class="side-link {{ request()->routeIs('admin.ai-credits.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-credits.index') }}">AI credit adjustments</a>@endcan
+                @can('audit.logs.view')<a class="side-link {{ request()->routeIs('admin.audit-logs.*') ? 'is-active' : '' }}" href="{{ route('admin.audit-logs.index') }}">Audit logs</a>@endcan
+                @can('platform.alerts.view')<a class="side-link {{ request()->routeIs('admin.alerts.*') ? 'is-active' : '' }}" href="{{ route('admin.alerts.index') }}">Platform alerts</a>@endcan
             </nav>
             <div class="sidebar-profile"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Administrator</small></span></div>
         </aside>

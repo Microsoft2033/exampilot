@@ -12,11 +12,12 @@ final class AiOcrUsageService
 {
     public function begin(User $user, string $idempotencyKey): AiOcrUsage
     {
-        $perUserLimit = (int) config('ocr.gemini_daily_limit_per_user', 3);
-        $platformLimit = (int) config('ocr.gemini_daily_limit_global', 100);
+        $provider = (string) config('ai.provider', 'gemini');
+        $perUserLimit = (int) config("ocr.{$provider}_daily_limit_per_user", 3);
+        $platformLimit = (int) config("ocr.{$provider}_daily_limit_global", 100);
         $today = now()->toDateString();
 
-        return DB::transaction(function () use ($user, $idempotencyKey, $perUserLimit, $platformLimit, $today): AiOcrUsage {
+        return DB::transaction(function () use ($user, $idempotencyKey, $perUserLimit, $platformLimit, $today, $provider): AiOcrUsage {
             User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             if (AiOcrUsage::query()->where('user_id', $user->id)->where('idempotency_key', $idempotencyKey)->exists()) {
@@ -50,10 +51,10 @@ final class AiOcrUsageService
 
             return AiOcrUsage::query()->create([
                 'user_id' => $user->id,
-                'provider' => 'gemini',
+                'provider' => $provider,
                 'model' => config('ai.model'),
-                'input_cost_per_million_usd' => $this->configuredRate('gemini_input_usd_per_million_tokens'),
-                'output_cost_per_million_usd' => $this->configuredRate('gemini_output_usd_per_million_tokens'),
+                'input_cost_per_million_usd' => $this->configuredRate($provider.'_input_usd_per_million_tokens'),
+                'output_cost_per_million_usd' => $this->configuredRate($provider.'_output_usd_per_million_tokens'),
                 'status' => 'running',
                 'idempotency_key' => $idempotencyKey,
                 'started_at' => $now,

@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="page-heading admin-heading">
-        <div><h1>AI OCR usage</h1><p>Monitor Gemini image-reading fallback requests and token usage.</p></div>
+        <div><h1>AI OCR usage</h1><p>Monitor {{ $providerName }} image-reading fallback requests and token usage.</p></div>
         <form class="admin-filter" method="GET" action="{{ route('admin.ai-usage.ocr') }}">
             <label for="usage-days">Reporting period</label>
             <select id="usage-days" name="days">
@@ -18,10 +18,10 @@
 
     <section class="panel admin-panel admin-ocr-cap" aria-labelledby="ocr-cap-heading">
         <div class="admin-ocr-cap-heading">
-            <div><h2 id="ocr-cap-heading">Today’s service limit</h2><p>{{ number_format($globalUsage) }} of {{ number_format($globalLimit) }} Gemini OCR fallback attempts used</p></div>
+            <div><h2 id="ocr-cap-heading">Today’s service limit</h2><p>{{ number_format($globalUsage) }} of {{ number_format($globalLimit) }} {{ $providerName }} image reading attempts used</p></div>
             <strong>{{ $globalUsagePercent }}%</strong>
         </div>
-        <progress max="{{ max(1, $globalLimit) }}" value="{{ min($globalUsage, max(1, $globalLimit)) }}" aria-label="Today's Gemini OCR fallback limit usage"></progress>
+        <progress max="{{ max(1, $globalLimit) }}" value="{{ min($globalUsage, max(1, $globalLimit)) }}" aria-label="Today's {{ $providerName }} image reading limit usage"></progress>
         <small>Attempts include failed provider requests because they may still incur usage.</small>
     </section>
 
@@ -34,9 +34,9 @@
     </section>
     <p class="admin-ocr-cost-note">
         @if ($ratesConfigured)
-            Estimates use the configured input and output rates for the selected Gemini model and the token counts returned by Gemini. They are not provider invoices.
+            Estimates use the configured input and output rates for the selected {{ $providerName }} model and the token counts returned by {{ $providerName }}. They are not provider invoices.
         @else
-            To show estimates, set <code>OCR_GEMINI_INPUT_USD_PER_MILLION_TOKENS</code> and <code>OCR_GEMINI_OUTPUT_USD_PER_MILLION_TOKENS</code> in the server environment using the rates for the configured Gemini model.
+            To show estimates, set <code>OCR_{{ strtoupper($providerName) }}_INPUT_USD_PER_MILLION_TOKENS</code> and <code>OCR_{{ strtoupper($providerName) }}_OUTPUT_USD_PER_MILLION_TOKENS</code> in the server environment using the rates for the configured {{ $providerName }} model.
         @endif
     </p>
 
@@ -58,7 +58,7 @@
                             <td>{{ $ratesConfigured && $day->estimated_cost_usd !== null ? '$'.number_format((float) $day->estimated_cost_usd, 8) : '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8"><div class="admin-empty"><strong>No Gemini OCR fallback usage yet</strong><span>Daily activity will appear here after an image requires Gemini reading.</span></div></td></tr>
+                        <tr><td colspan="8"><div class="admin-empty"><strong>No {{ $providerName }} image reading usage yet</strong><span>Daily activity will appear here after a question image is read.</span></div></td></tr>
                     @endforelse
                 </tbody>
             </table>

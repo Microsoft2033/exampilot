@@ -27,13 +27,20 @@
         <section class="panel ai-tutor-form-panel">
             <div class="ai-tutor-panel-heading"><span class="ai-tutor-mark" aria-hidden="true">✦</span><div><h2>{{ isset($conversation) ? ($conversation->mode === 'question_solver' ? 'Question solver' : $conversation->topic) : 'Learn a topic' }}</h2><p>{{ isset($conversation) ? 'Continue this conversation with your tutor.' : 'Tell your tutor what you are studying.' }}</p></div></div>
             @if (!$aiEnabled)
-                <div class="ai-tutor-notice" role="status">The AI Tutor is currently unavailable while Gemini is being configured. Your request will not be sent.</div>
+                <div class="ai-tutor-notice" role="status">The AI Tutor is currently unavailable while {{ $ocrProviderName }} is being configured. Your request will not be sent.</div>
             @endif
             @if ($recentConversations->isNotEmpty())
                 <nav class="ai-tutor-recent" aria-label="Recent tutor conversations">
                     <strong>Recent conversations</strong>
                     @foreach ($recentConversations as $recentConversation)
-                        <a href="{{ route('ai-tutor.conversations.show', $recentConversation) }}">{{ $recentConversation->topic }}</a>
+                        <div class="ai-tutor-recent-item">
+                            <a href="{{ route('ai-tutor.conversations.show', $recentConversation) }}">{{ $recentConversation->topic }}</a>
+                            <form method="POST" action="{{ route('ai-tutor.conversations.destroy', $recentConversation) }}" onsubmit="return confirm('Remove this conversation?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="ai-tutor-conversation-remove" aria-label="Remove conversation: {{ $recentConversation->topic }}" title="Remove conversation">&times;</button>
+                            </form>
+                        </div>
                     @endforeach
                 </nav>
             @endif
@@ -85,14 +92,45 @@
             </details>
             <details class="ai-question-solver-entry" @if ($errors->has('image')) open @endif>
                 <summary>Upload a question image</summary>
-                <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract reads it first; if it is unavailable or cannot read enough, Gemini will transcribe the image. Review and correct the text before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
+                <p>Upload a clear JPG, PNG, or WebP image up to 8 MB. Tesseract drafts the text and {{ $ocrProviderName }} checks it against the image. Review and correct the preview before using a credit. Diagrams and complex equations may need to be described in the recognized text.</p>
                 <form method="POST" action="{{ route('ai-tutor.question.image') }}" enctype="multipart/form-data" class="ai-tutor-form">
                     @csrf
                     <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
                     <label for="question-image">Question image</label>
                     <input id="question-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required @disabled(!$aiEnabled)>
                     @error('image')<span class="field-error">{{ $message }}</span>@enderror
-                    <div class="ai-tutor-submit-row"><span>OCR preview is free; solving uses {{ $creditCost }} credit. Gemini fallback uses today: {{ $ocrFallbackUsedToday }}/{{ $ocrFallbackDailyLimit }}.</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Read image with OCR</button></div>
+                    <div class="ai-tutor-submit-row"><span>OCR preview does not use tutor credits; solving uses {{ $creditCost }} credit. {{ $ocrProviderName }} image checks today: {{ $ocrFallbackUsedToday }}/{{ $ocrFallbackDailyLimit }}.</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Read image with OCR</button></div>
+                </form>
+            </details>
+            <details class="ai-question-solver-entry" @if (old('hint_question')) open @endif>
+                <summary>Get a hint</summary>
+                <p>Receive one nudge toward the next step without seeing the full solution.</p>
+                <form method="POST" action="{{ route('ai-tutor.hint') }}" class="ai-tutor-form">
+                    @csrf<input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <label for="hint-question">Question</label>
+                    <textarea id="hint-question" name="question" rows="4" maxlength="7000" required @disabled(!$aiEnabled)>{{ old('hint_question') }}</textarea>
+                    <div class="ai-tutor-submit-row"><span>{{ $creditCost }} credit per hint</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Give me a hint</button></div>
+                </form>
+            </details>
+            <details class="ai-question-solver-entry" @if (old('attempt')) open @endif>
+                <summary>Review my theory answer</summary>
+                <p>Get criterion-based feedback. Any score is an AI estimate, not an official mark.</p>
+                <form method="POST" action="{{ route('ai-tutor.theory.evaluate') }}" class="ai-tutor-form">
+                    @csrf<input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <label for="theory-question">Question</label><textarea id="theory-question" name="question" rows="3" maxlength="3000" required @disabled(!$aiEnabled)>{{ old('question') }}</textarea>
+                    <label for="theory-attempt">My answer</label><textarea id="theory-attempt" name="attempt" rows="5" maxlength="5000" required @disabled(!$aiEnabled)>{{ old('attempt') }}</textarea>
+                    <label for="maximum-marks">Maximum marks <span>(optional)</span></label><input id="maximum-marks" name="maximum_marks" type="number" min="1" max="1000" value="{{ old('maximum_marks') }}" @disabled(!$aiEnabled)>
+                    <div class="ai-tutor-submit-row"><span>{{ $creditCost }} credit per review</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Review my answer</button></div>
+                </form>
+            </details>
+            <details class="ai-question-solver-entry">
+                <summary>Generate practice questions</summary>
+                <p>Practice questions are AI-generated and are not official past questions. Answers appear after you submit.</p>
+                <form method="POST" action="{{ route('ai-tutor.practice.generate') }}" class="ai-tutor-form">
+                    @csrf<input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                    <label for="practice-topic">Topic</label><input id="practice-topic" name="topic" maxlength="120" value="{{ old('topic') }}" required @disabled(!$aiEnabled)>
+                    <label for="practice-count">Number of questions</label><select id="practice-count" name="count" @disabled(!$aiEnabled)><option value="3" @selected(old('count', 3) == 3)>3</option><option value="5" @selected(old('count') == 5)>5</option></select>
+                    <div class="ai-tutor-submit-row"><span>{{ $creditCost }} credit per set</span><button class="primary-button" type="submit" @disabled(!$aiEnabled)>Create practice set</button></div>
                 </form>
             </details>
             @endunless
@@ -117,7 +155,7 @@
                     <button class="admin-outline-button" type="button" data-ai-voice-action="resume" disabled>Resume</button>
                     <button class="admin-outline-button" type="button" data-ai-voice-action="stop" disabled>Stop</button>
                     <label class="ai-voice-setting">Voice <select data-ai-voice-select aria-label="Voice for reading the answer"><option value="auto">Nigerian English if available</option></select></label>
-                    <label class="ai-voice-setting ai-voice-speed">Speed <input data-ai-voice-rate type="range" min="0.6" max="1.4" step="0.1" value="1" aria-label="Reading speed"><output data-ai-voice-rate-value>1×</output></label>
+                    <label class="ai-voice-setting ai-voice-speed">Speed <input data-ai-voice-rate type="range" min="0.6" max="1.4" step="0.1" value="0.9" aria-label="Reading speed"><output data-ai-voice-rate-value>0.9×</output></label>
                     <span class="ai-voice-status" role="status" aria-live="polite">Uses voice playback supported by your browser.</span>
                 </div>
             </section>

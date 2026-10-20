@@ -11,7 +11,6 @@
         <input id="email" name="email" type="email" autocomplete="username" value="{{ old('email') }}" required autofocus>
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required>
-        <label class="remember-row"><input type="checkbox" name="remember" value="1"> <span>Keep me signed in</span></label>
         <button class="auth-submit" type="submit">Sign in to admin</button>
     </form>
     <p class="auth-switch"><a href="{{ route('login') }}">Student sign in</a></p>

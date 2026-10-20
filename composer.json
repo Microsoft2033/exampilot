@@ -8,6 +8,7 @@
         "php": "^8.3",
         "laravel/framework": "^13.0",
         "laravel/socialite": "^5.31",
+        "pragmarx/google2fa": "^9.1",
         "socialiteproviders/apple": "^6.1"
     },
     "autoload": {

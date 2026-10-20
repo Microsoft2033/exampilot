@@ -24,7 +24,7 @@ final class AiTutorProviderRegistry
             throw new AiTutorProviderException('No AI provider has been selected.', 'not_configured');
         }
         if (! is_string(config('ai.model')) || trim((string) config('ai.model')) === '') {
-            throw new AiTutorProviderException('No Gemini model has been configured.', 'model_not_configured');
+            throw new AiTutorProviderException('No model has been configured for the selected AI provider.', 'model_not_configured');
         }
         $definition = $this->definitions[$key] ?? null;
         if (! is_array($definition) || ! ($definition['enabled'] ?? false)) {

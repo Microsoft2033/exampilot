@@ -45,7 +45,7 @@
 
     @unless($submitted)
         <form id="mock-submit" method="POST" action="{{ route('mock-exams.attempts.submit', $attemptId) }}">@csrf<button class="primary-button" type="submit">Submit exam</button></form>
-        <script>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             (() => {
                 const timer = document.getElementById('exam-timer');
                 if (!timer) return;

@@ -15,6 +15,7 @@
     @if($session->status === 'in_progress' || ($session->status === 'submitted' && $canReviewAnswers))
     <form class="practice-questions" method="POST" action="{{ route('practice.sessions.submit', $session) }}">
         @csrf
+        @if($session->status === 'submitted')<input type="hidden" name="practice_session_id" value="{{ $session->id }}">@endif
         @foreach($session->questions as $item)
             <article class="panel practice-question-card">
                 @php($approvedExplanation = $canReviewAnswers ? $item->version->explanations->first(fn ($explanation) => $explanation->verification_status === 'verified' && ($explanation->source === null || $explanation->source->allows('explanation'))) : null)
@@ -33,6 +34,9 @@
                 </div>
                 @if($session->status === 'submitted' && $approvedExplanation)
                     <div class="practice-explanation"><strong>Reviewed explanation</strong><div>{{ $approvedExplanation->body }}</div></div>
+                @endif
+                @if($session->status === 'submitted' && $canReviewAnswers && $item->version->source?->allows('ai_process'))
+                    <button class="admin-outline-button" type="submit" formaction="{{ route('ai-tutor.question.explain', $item->question_id) }}" formmethod="POST" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">Explain this question with AI</button>
                 @endif
                 @if($session->status === 'submitted')
                     <details class="practice-report-details"><summary>Report a problem with this question</summary>

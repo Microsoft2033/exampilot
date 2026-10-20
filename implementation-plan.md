@@ -347,7 +347,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 12. Phase 7 — AI foundation and credit ledger
 
-**Implementation progress:** Gemini is the confirmed AI provider. A provider contract and Gemini REST adapter, disabled-by-default provider switch, safe request/usage records, source permission checks, configurable usage limits, and an append-only credit ledger with atomic grant/reserve/settle/release operations are in place. The first topic-tutor flow accepts learner-authored topics only, gates requests by entitlement and server-side credit reservation, labels and safely renders Gemini output, records token usage without storing prompts or responses, and returns reserved credits on provider failure. Learners can view balances and ledger activity; verified Paystack purchases grant configured `ai.credits` packs exactly once per order item. Partner question content is not included in topic prompts. The feature remains disabled pending server-side Gemini configuration and approved operating policy; queueing and deeper evaluation remain future work.
+**Implementation progress:** Gemini is the confirmed AI provider. A provider contract and Gemini REST adapter, disabled-by-default provider switch, safe request/usage records, source permission checks, configurable usage limits, and an append-only credit ledger with atomic grant/reserve/settle/release operations are in place. Topic lessons, question solutions, and follow-up replies reserve credits before dispatch, run through a database queue, and charge only after a successful response; encrypted prompt payloads are deleted after processing or on expiry. Question-image OCR also uses a database queue, private temporary image storage, owner-scoped status pages, and expiring recognized text. Learners can view balances and ledger activity; verified Paystack purchases grant configured `ai.credits` packs exactly once per order item. Partner question content is not included in topic prompts. The feature remains disabled pending server-side Gemini configuration and approved operating policy; deeper evaluation remains future work.
 
 ### Tasks
 
@@ -362,7 +362,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [x] Add idempotency keys and concurrency protection to credit operations.
 - [x] Release or settle reservations safely after a request completes or fails.
 - [x] Add configurable per-user, per-day, per-minute, concurrency, and platform request limits.
-- [ ] Add queue jobs, timeouts, bounded retries, and dead-letter/manual review handling where supported.
+- [x] Add queue jobs for topic lessons, question solutions, follow-ups, and OCR with one attempt, bounded timeouts, failed-job recording, and expired-payload cleanup.
 - [x] Add a provider kill switch through the disabled-by-default AI setting.
 - [ ] Establish privacy and retention settings for prompts, images, and responses.
 - [ ] Test provider timeout, malformed response, retry, duplicate job, and simultaneous-request cases.
@@ -502,13 +502,13 @@ Some admin features are required earlier; this phase completes operational matur
 
 - [ ] Implement dashboards for users, content status, imports, payments, AI usage, and errors.
 - [ ] Separate permissions for content review, support, finance, and system administration.
-- [ ] Add secure audit views with filters and export controls.
+- [x] Add secure audit views with filters and export controls.
 - [x] Add question correction/dispute handling and revision history, including reviewed correction rollback and audited retirement.
-- [ ] Add duplicate and missing-metadata reports.
-- [ ] Add controlled bulk import/export workflows.
+- [x] Add duplicate and missing-metadata reports.
+- [x] Add controlled bulk import/export workflows.
 - [ ] Require reasons for manual payment, entitlement, or credit adjustments.
-- [ ] Add alerts for suspicious activity, provider spend spikes, and repeated import errors.
-- [ ] Document staff onboarding, offboarding, and periodic access review.
+- [x] Add alerts for suspicious activity, provider spend spikes, and repeated import errors.
+- [x] Document staff onboarding, offboarding, and periodic access review.
 
 ### Acceptance criteria
 
@@ -531,18 +531,29 @@ Some admin features are required earlier; this phase completes operational matur
 - [ ] Test prompt injection and invalid AI outputs.
 - [x] Provide a learner feedback/report flow for completed AI tutor lessons.
 - [ ] Verify secret files, logs, and backups are not web-accessible.
-- [ ] Review dependencies and patch known vulnerabilities.
-- [ ] Test session revocation and privileged MFA.
+- [x] Review locked Composer and npm dependencies with their audit tools; no known advisories were reported.
+- [x] Require TOTP MFA for administrator sign-in, encrypt authenticator secrets, and provide hashed one-time recovery codes.
+- [ ] Test session revocation and privileged MFA flows.
 - [ ] Run a backup restore drill.
 - [ ] Conduct an independent security review appropriate to the launch risk.
 
 ### Performance tasks
 
 - [ ] Add indexes based on actual query patterns.
+- [x] Add composite audit-log indexes for newest-first browsing and event/date filtering; use index-friendly date ranges.
+- [x] Add a user/creation-time index for learner practice history and recent-session queries.
+- [x] Align the question catalogue composite index with published practice selection by subject, status, type, and optional year.
 - [ ] Review N+1 queries and expensive dashboard aggregates.
+- [x] Consolidate admin dashboard question and payment metrics into one aggregate query per table.
+- [x] Reuse the bounded daily aggregate for admin OCR period and today totals instead of running separate aggregate queries.
+- [x] Replace the student dashboard's full subject eager load with per-exam active-subject counts.
+- [x] Paginate AI tutor conversation history in 50-message chunks without counting the full message history.
+- [x] Sort the question editor's active exam-subject options in SQL instead of materializing and sorting the collection in PHP.
+- [x] Move question-image OCR to a database queue; keep uploads private, delete them after processing, and expire recognized text after 30 minutes.
+- [x] Bound OCR worker execution to one attempt with a 70-second timeout and durable failed-job recording.
 - [ ] Use pagination and limits for question browsing and admin lists.
 - [ ] Cache only data that is safe to cache and can be invalidated correctly.
-- [ ] Move AI/OCR work out of synchronous HTTP requests.
+- [x] Move topic lessons, question solving, follow-ups, and question-image OCR out of synchronous HTTP requests.
 - [ ] Measure queue time, database load, and provider latency.
 - [ ] Test realistic concurrency and establish initial performance budgets.
 

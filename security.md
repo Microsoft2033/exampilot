@@ -143,6 +143,8 @@ Do not assume a provider's security claims replace ExamPilot's own controls.
 - Require re-authentication/MFA for high-risk operations such as changing payout/payment settings, exporting student data, assigning roles, or disabling MFA.
 - Notify the account owner of MFA changes and privileged-account recovery.
 
+The current admin sign-in enforces authenticator-based TOTP for every administrator, content editor, and content reviewer. First sign-in enrolls an authenticator before granting access; later sign-ins require a TOTP code. The encrypted secret is stored with the user record, recovery codes are stored as hashes and shown once, and using a recovery code clears the old authenticator and requires re-enrollment. Admin remember-me is disabled, including for older remembered sessions, which are challenged for MFA. Step-up reauthentication for individual high-risk actions remains a separate hardening task.
+
 ### 4.5 Sessions and remember-me
 
 - Use HTTPS for the entire site.
@@ -469,6 +471,8 @@ For uploaded question images and any future documents:
 ### 10.2 Processing isolation
 
 - Run OCR and image transformations asynchronously when practical.
+- The current question-image flow uses the `ai-ocr` database queue, stores files on the private local disk, deletes each image after processing, and expires recognized text after 30 minutes. Abandoned tasks and remaining files are pruned every ten minutes; production must run a monitored queue worker before enabling image reading.
+- Topic lessons, question solutions, and replies use the `ai-tutor` database queue. Prompt payloads are encrypted at rest, excluded from the queue job payload, deleted after processing, and pruned with credit release after six hours.
 - Use a dedicated, least-privilege worker or external processing service where possible.
 - Keep processing libraries updated.
 - Never execute uploaded files.

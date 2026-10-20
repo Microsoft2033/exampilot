@@ -45,6 +45,41 @@ final class AiCreditLedgerService
         });
     }
 
+    public function adjust(User $user, int $delta, string $operationId, string $reason, User $actor): CreditLedgerEntry
+    {
+        if ($delta === 0 || abs($delta) > 1_000_000) {
+            throw ValidationException::withMessages(['credits' => 'A manual credit adjustment must be between 1 and 1,000,000 credits in either direction.']);
+        }
+        if (strlen($operationId) > 80 || trim($reason) === '' || mb_strlen(trim($reason)) > 220) {
+            throw ValidationException::withMessages(['reason' => 'The adjustment reason is required and must be no longer than 220 characters.']);
+        }
+
+        return DB::transaction(function () use ($user, $delta, $operationId, $reason, $actor): CreditLedgerEntry {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $key = "u{$user->id}:manual_adjustment:{$operationId}";
+            $existing = CreditLedgerEntry::query()->where('idempotency_key', $key)->first();
+            if ($existing) {
+                $this->assertDuplicateMatches($existing, $user->id, 'adjustment', $delta, 0);
+
+                return $existing;
+            }
+
+            $account = $this->lockedAccount((int) $user->id);
+
+            return $this->append($account, [
+                'user_id' => $user->id,
+                'entry_type' => 'adjustment',
+                'available_delta' => $delta,
+                'reserved_delta' => 0,
+                'reference_type' => 'admin_adjustment',
+                'reference_id' => $operationId,
+                'idempotency_key' => $key,
+                'description' => 'Manual adjustment: '.trim($reason),
+                'created_by' => $actor->id,
+            ]);
+        });
+    }
+
     public function reserve(AiRequest $request, int $credits): AiRequest
     {
         if ($credits < 1 || $credits > 100_000) {

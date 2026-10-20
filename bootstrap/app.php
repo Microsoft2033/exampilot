@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->authenticateSessions();
         $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin/*') ? route('admin.login') : route('login'));
         $middleware->validateCsrfTokens(except: ['billing/paystack/webhook', 'auth/apple/callback']);

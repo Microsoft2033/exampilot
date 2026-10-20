@@ -30,7 +30,7 @@ class StudentWorkspaceController
             'subjectCount' => Subject::query()->where('status', 'active')->count(),
             'examBodies' => ExamBody::query()
                 ->where('status', 'active')
-                ->with(['exams' => fn ($query) => $query->where('status', 'active')->with('subjects')])
+                ->with(['exams' => fn ($query) => $query->where('status', 'active')->withCount('subjects')])
                 ->orderBy('name')
                 ->get(),
             'completedSessionCount' => $completedSessionCount,

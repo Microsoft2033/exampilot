@@ -15,7 +15,7 @@
     </section>
 
     <section class="welcome-banner">
-        <div><span class="banner-kicker">A good place to begin</span><h2>Ready for your next study session?</h2><p>Explore the examination catalogue and see which subjects are available.</p><a class="primary-button" href="{{ route('exams.index') }}">Explore examinations </a></div>
+        <div><span class="banner-kicker">A good place to begin</span><h2>Ready for your next study session?</h2><p>Explore the examination catalogue and see which subjects are available.</p><a class="primary-button" href="{{ route('exams.index') }}">Explore examinations </a><a class="study-planner-cta" href="{{ route('study-planner.index') }}">Plan subjects for my course <span aria-hidden="true">→</span></a></div>
         <div class="banner-art" aria-hidden="true"><span class="art-sun"></span><span class="art-book book-one"></span><span class="art-book book-two"></span><span class="art-book book-three"></span><span class="art-cap">◆</span></div>
     </section>
 
@@ -25,7 +25,7 @@
             <a class="quick-card" href="{{ route('practice.index') }}"><span class="quick-icon blue">▣</span><strong>Past questions</strong><span>Search questions and practise what you find.</span><b>Find questions </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'mock-exams') }}"><span class="quick-icon orange">◷</span><strong>Mock exams</strong><span>Take a timed paper for your subject.</span><b>Start an exam </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'ai-tutor') }}"><span class="quick-icon purple">✧</span><strong>AI tutor</strong><span>Guided explanations are coming soon.</span><b>View details </b></a>
-            <a class="quick-card" href="{{ route('workspace.section', 'study-resources') }}"><span class="quick-icon green">▧</span><strong>Study resources</strong><span>Notes and revision guides will live here.</span><b>View details </b></a>
+            <a class="quick-card" href="{{ route('study-guides.index') }}"><span class="quick-icon green">▧</span><strong>AI Study Guides</strong><span>Get revision summaries and focus areas for your subjects.</span><b>Create a guide </b></a>
         </div>
     </section>
 
@@ -33,7 +33,7 @@
         <div class="panel exam-panel"><div class="panel-heading"><div><h2>Start with an examination</h2><p>Available catalogue entries</p></div><span class="panel-count">{{ $examCount }} {{ \Illuminate\Support\Str::plural('exam', $examCount) }}</span></div>
             @forelse ($examBodies as $examBody)
                 @foreach ($examBody->exams as $exam)
-                    <a class="exam-row" href="{{ route('exams.show', ['examBody' => $examBody->code, 'examCode' => $exam->code]) }}"><span class="exam-emblem">{{ substr($examBody->code, 0, 1) }}</span><span class="exam-row-copy"><strong>{{ $examBody->code }} {{ $exam->code }}</strong><small>{{ $exam->subjects->pluck('name')->join(' · ') }}</small></span></a>
+                    <a class="exam-row" href="{{ route('exams.show', ['examBody' => $examBody->code, 'examCode' => $exam->code]) }}"><span class="exam-emblem">{{ substr($examBody->code, 0, 1) }}</span><span class="exam-row-copy"><strong>{{ $examBody->code }} {{ $exam->code }}</strong><small>{{ $exam->subjects_count }} {{ \Illuminate\Support\Str::plural('subject', $exam->subjects_count) }} available</small></span></a>
                 @endforeach
             @empty
                 <div class="empty-activity"><span>▣</span><strong>Catalogue coming soon</strong><p>Exam information will appear here when it is ready.</p></div>

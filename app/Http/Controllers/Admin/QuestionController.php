@@ -34,12 +34,19 @@ class QuestionController
 
     public function create(): View
     {
-        $examSubjects = ExamSubject::query()->where('status', 'active')
-            ->whereHas('exam', fn ($query) => $query->where('status', 'active'))
-            ->whereHas('subject', fn ($query) => $query->where('status', 'active'))
+        $examSubjects = ExamSubject::query()
+            ->join('exams', 'exams.id', '=', 'exam_subjects.exam_id')
+            ->join('exam_bodies', 'exam_bodies.id', '=', 'exams.exam_body_id')
+            ->join('subjects', 'subjects.id', '=', 'exam_subjects.subject_id')
+            ->where('exam_subjects.status', 'active')
+            ->where('exams.status', 'active')
+            ->where('subjects.status', 'active')
+            ->select('exam_subjects.*')
             ->with(['exam.examBody', 'subject'])
-            ->get()
-            ->sortBy(fn (ExamSubject $item) => $item->exam->examBody->code.' '.$item->exam->code.' '.$item->subject->name);
+            ->orderBy('exam_bodies.code')
+            ->orderBy('exams.code')
+            ->orderBy('subjects.name')
+            ->get();
         $sources = ContentSource::query()->orderBy('name')->get();
         $years = ExamYear::query()->orderByDesc('year')->get();
         $topics = Topic::query()->where('status', 'active')->with('subject')->orderBy('name')->get();

@@ -17,6 +17,9 @@ class ContentPermissionsSeeder extends Seeder
             'content.questions.review' => 'Verify answers and publish questions',
             'billing.catalog.manage' => 'Manage draft and published plans, prices, and feature access',
             'ai.usage.view' => 'View AI provider usage and token totals',
+            'ai.credits.adjust' => 'Adjust learner AI credit balances with an audit reason',
+            'audit.logs.view' => 'View and export security audit records',
+            'platform.alerts.view' => 'View platform operational alerts',
         ])->mapWithKeys(fn (string $label, string $key): array => [
             $key => Permission::query()->updateOrCreate(['key' => $key], ['label' => $label]),
         ]);

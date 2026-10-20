@@ -12,6 +12,7 @@ final class QuestionOcrService
 {
     public function __construct(
         private readonly GeminiQuestionImageReader $geminiReader,
+        private readonly GroqQuestionImageReader $groqReader,
         private readonly AiOcrUsageService $usage,
     ) {}
 
@@ -22,7 +23,32 @@ final class QuestionOcrService
             throw new QuestionOcrException('The uploaded image is no longer available. Please upload it again.');
         }
 
+        $provider = (string) config('ai.provider', 'gemini');
         $text = $this->extractWithTesseract($imagePath);
+
+        // Groq vision checks Tesseract's draft against the uploaded image, avoiding
+        // the old behavior where any short OCR result was accepted as final.
+        if ($provider === 'groq') {
+            if (! config('ocr.groq_fallback_enabled', true)) {
+                return $this->validatedText($text);
+            }
+
+            $usage = $this->usage->begin($user, $idempotencyKey);
+            try {
+                $result = $this->groqReader->extract($image, $text ?? '');
+                $this->usage->complete($usage, $result->model, $result->inputTokens, $result->outputTokens);
+            } catch (Throwable $exception) {
+                $this->usage->fail($usage, $exception instanceof \App\Exceptions\AiTutorProviderException ? $exception->category : 'ocr_error');
+                report($exception);
+                if ($text !== null && mb_strlen($text) >= 4) {
+                    return $this->validatedText($text);
+                }
+                throw new QuestionOcrException('We could not read the question from this image. Try a clearer photo or type the question instead.', previous: $exception);
+            }
+
+            return $this->validatedText(trim($result->text));
+        }
+
         if ($text !== null && mb_strlen($text) > 7000) {
             throw new QuestionOcrException('This image contains too much text. Crop it to one question and try again.');
         }
@@ -31,7 +57,7 @@ final class QuestionOcrService
             return $text;
         }
 
-        if (! config('ocr.gemini_fallback_enabled', true)) {
+        if (! config("ocr.{$provider}_fallback_enabled", true)) {
             throw new QuestionOcrException('We could not read enough text from that image. Try a clearer photo or type the question instead.');
         }
 
@@ -46,6 +72,12 @@ final class QuestionOcrService
             throw new QuestionOcrException('We could not read the question from this image. Try a clearer photo or type the question instead.', previous: $exception);
         }
 
+        return $this->validatedText($text);
+    }
+
+    private function validatedText(?string $text): string
+    {
+        $text = trim((string) $text);
         if (mb_strlen($text) < 4) {
             throw new QuestionOcrException('We could not read enough text from that image. Try a clearer photo or type the question instead.');
         }

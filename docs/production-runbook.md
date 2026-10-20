@@ -2,6 +2,8 @@
 
 This runbook describes the current Laravel application. It does not declare a production host, email provider, or content licence on the owner's behalf.
 
+Use [the staff access lifecycle procedure](admin-access-review.md) for administrator onboarding, offboarding, and periodic access reviews. The current application still lacks scoped staff role-management, privileged MFA, and complete immediate session revocation workflows.
+
 ## Release gates that still need owner or provider input
 
 - Choose the initial exam bodies, subjects, and the minimum rights-cleared question coverage for launch. The starter seeder supplies catalogue metadata only.
@@ -11,6 +13,7 @@ This runbook describes the current Laravel application. It does not declare a pr
 - Publish the privacy notice, terms, content takedown process, and retention/deletion periods before accepting real student data.
 - Provide an off-host encrypted backup destination and perform a restore rehearsal before launch.
 - Require MFA or an equivalent protected sign-in process for privileged production staff before enabling admin accounts.
+- Enable the PHP sodium extension on the production CLI and web runtimes; Composer dependencies for Apple sign-in require it.
 
 ## CI and local verification
 
@@ -24,29 +27,36 @@ npm ci
 npm run build
 ```
 
-`/up` is Laravel's health endpoint. Practice cleanup runs hourly and pending Paystack payment reconciliation runs every ten minutes; production cron must run Laravel's scheduler once per minute:
+`/up` is Laravel's health endpoint. Practice cleanup runs hourly; pending Paystack payment reconciliation and expired OCR result cleanup run every ten minutes. Production cron must run Laravel's scheduler once per minute:
 
 ```cron
 * * * * * cd /path/to/current && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Verify the registered schedule with `php artisan schedule:list`. Do not rely on the scheduler until the production cron entry is installed and observed running.
+Verify the registered schedule with `php artisan schedule:list`. Do not rely on the scheduler until the production cron entry is installed and observed running. Question image OCR and AI tutor requests are dispatched to the database queues `ai-ocr` and `ai-tutor`. Uploads stay on the private local disk and are deleted after OCR; AI prompts are stored only as encrypted temporary payloads until a worker processes them. Provision the queue and AI payload tables with migrations and keep a worker running:
+
+```sh
+php artisan queue:work database --queue=ai-tutor,ai-ocr,default --timeout=70 --tries=1
+```
+
+The database queue's `retry_after` must remain greater than the worker timeout. Monitor failed jobs and queue depth; OCR results expire after 30 minutes, and encrypted AI prompt payloads expire after six hours. The scheduler releases credits for expired AI requests and removes their payloads. Shared hosts without a reliable worker must not enable AI tutor or image OCR features.
 
 ## Production deployment checklist
 
 1. Build the frontend in CI and deploy a reviewed source revision with its generated `public/build` assets.
-2. Keep `.env`, application source where supported, and private uploads outside the public web root. Never deploy local `.env` contents.
+2. Set the web server document root to Laravel's `public` directory. Keep `.env`, application source where supported, and private uploads outside it; never deploy local `.env` contents. Apache deployments use `public/.htaccess` to route requests and deny dotfiles and common secret, log, dump, and backup files. For Nginx or another server, configure equivalent deny rules and the Laravel front-controller rewrite; `.htaccess` is ignored there.
 3. Configure `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, a unique `APP_KEY`, database, session, cache, mail, and log settings. Store provider secrets in the host's secret facility or protected environment configuration.
-4. Install production PHP dependencies with `composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader`.
-5. Take and verify a pre-deploy database backup.
-6. Run `php artisan migrate --force`.
-7. Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache`.
-8. Confirm `GET /up` returns success, sign in with a verified student account, exercise a small practice flow, and inspect application logs.
-9. Confirm session cleanup and payment reconciliation schedules are visible and the once-per-minute scheduler cron is active.
+4. Admin sign-in requires authenticator-based TOTP setup and verification; staff should store the one-time recovery codes securely. Keep the same `APP_KEY` across deployments because MFA secrets and recovery-code lists are encrypted at rest.
+5. Install production PHP dependencies with `composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader`.
+6. Take and verify a pre-deploy database backup.
+7. Run `php artisan migrate --force`.
+8. Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache`.
+9. Confirm `GET /up` returns success, sign in with a verified student account, exercise a small practice flow, and inspect application logs.
+10. Confirm session cleanup and payment reconciliation schedules are visible and the once-per-minute scheduler cron is active.
 
 Paystack checkout stays unavailable until a server-side `PAYSTACK_SECRET_KEY` is configured and a product has an active, approved price. Keep `PAYSTACK_MODE=test` with a Paystack test key in non-production environments, and use `PAYSTACK_MODE=live` only with the production live key. Configure the Paystack webhook URL as `<APP_URL>/billing/paystack/webhook`, where `APP_URL` is the application's HTTPS origin; webhook signatures are validated against the raw request body. Test successful checkout, failed verification, webhook replay, and scheduled reconciliation in staging before enabling a live catalog price.
 
-The current app has no queued AI, import, or payment jobs; payment callbacks and webhook verification run synchronously with bounded HTTP timeouts. Keep the queue driver appropriate to the configured host; do not switch to a database or Redis queue without provisioning its tables/service and a monitored worker.
+Payment callbacks and webhook verification still run synchronously with bounded HTTP timeouts. Topic tutoring, question solving, follow-up replies, and image OCR use the database queue. Keep the queue driver appropriate to the configured host and monitor the worker before enabling AI features in production.
 
 ## Database backup and restore
 

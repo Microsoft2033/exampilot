@@ -2,7 +2,7 @@
 
 namespace App\DataTransferObjects;
 
-final readonly class GeminiImageTextResult
+final readonly class AiImageTextResult
 {
     public function __construct(
         public string $text,

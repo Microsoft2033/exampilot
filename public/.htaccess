@@ -1,0 +1,26 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Preserve authorization headers for Laravel and API authentication.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Remove trailing slashes from non-directories.
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{THE_REQUEST} \s/+(.+?)/+[?\s]
+    RewriteRule ^ %1 [L,R=301]
+
+    # Serve existing public files directly and route the rest through Laravel.
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Do not serve dotfiles or common secret, log, dump, and backup files.
+<FilesMatch "(?i)(^\.|\.env(?:\..*)?$|\.(?:key|log|sql|sqlite|bak|backup|old|orig|save|swp|zip|tar|gz)$)">
+    Require all denied
+</FilesMatch>

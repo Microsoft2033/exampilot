@@ -1,4 +1,4 @@
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 window.Alpine = Alpine;
 
@@ -101,8 +101,88 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
         rateValue.textContent = rateValue.value;
     });
 
+    const prepareSpeechText = (text) => {
+        let speechText = text
+            .replace(/\r\n?/g, '\n')
+            .replace(/\n+/g, '. ')
+            .replace(/([.!?])(?:\s*[.!?])+/g, '$1')
+            .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+            .replace(/^\s*(?:[-*_]){3,}\s*$/gm, '')
+            .replace(/\$\$([\s\S]*?)\$\$/g, '$1')
+            .replace(/\\\[([\s\S]*?)\\\]/g, '$1')
+            .replace(/\\\(([\s\S]*?)\\\)/g, '$1')
+            .replace(/(\d+(?:\.\d+)?)\s*(?:\\times\b|×|\bx\b)\s*10\s*\^\s*\{?(-?\d+)\}?/gi, '$1 times ten to the power of $2')
+            .replace(/\\times\b|×/g, ' multiplied by ')
+            .replace(/\\cdot\b|·/g, ' multiplied by ')
+            .replace(/\\div\b|÷/g, ' divided by ')
+            .replace(/\\pi\b|π/g, ' pi ')
+            .replace(/\\Delta\b|Δ/g, ' delta ')
+            .replace(/\\sqrt\s*\{([^{}]+)\}/g, 'the square root of $1')
+            .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1 divided by $2')
+            .replace(/\^\s*\{?2\}?/g, ' squared')
+            .replace(/\^\s*\{?3\}?/g, ' cubed')
+            .replace(/\^\s*\{?([a-zA-Z0-9]+)\}?/g, ' to the power of $1')
+            .replace(/[²]/g, ' squared ')
+            .replace(/[³]/g, ' cubed ')
+            .replace(/√\s*([a-zA-Z0-9]+)/g, 'the square root of $1')
+            .replace(/\b(\d+(?:\.\d+)?)\s*km\s*\/\s*h\b/gi, (_match, value) => `${value} ${Number(value) === 1 ? 'kilometre' : 'kilometres'} per hour`)
+            .replace(/\b(\d+(?:\.\d+)?)\s*m\s*\/\s*s\s*squared\b/gi, (_match, value) => `${value} ${Number(value) === 1 ? 'metre' : 'metres'} per second squared`)
+            .replace(/\b(\d+(?:\.\d+)?)\s*m\s*\/\s*s\s*cubed\b/gi, (_match, value) => `${value} ${Number(value) === 1 ? 'metre' : 'metres'} per second cubed`)
+            .replace(/\b(\d+(?:\.\d+)?)\s*m\s*\/\s*s\s*(?:\^\s*2|²)\b/gi, (_match, value) => `${value} ${Number(value) === 1 ? 'metre' : 'metres'} per second squared`)
+            .replace(/\b(\d+(?:\.\d+)?)\s*m\s*\/\s*s\b/gi, (_match, value) => `${value} ${Number(value) === 1 ? 'metre' : 'metres'} per second`)
+            .replace(/\b(\d+(?:\.\d+)?)\s*(kg|mg|g|km|cm|mm|m|ms|s|min|h|N|kN|J|kJ|W|kW|Pa|kPa|V|A|Hz)\b/g, (_match, value, unit) => {
+                const units = {
+                    kg: ['kilogram', 'kilograms'], mg: ['milligram', 'milligrams'], g: ['gram', 'grams'], km: ['kilometre', 'kilometres'],
+                    cm: ['centimetre', 'centimetres'], mm: ['millimetre', 'millimetres'], m: ['metre', 'metres'], ms: ['millisecond', 'milliseconds'],
+                    s: ['second', 'seconds'], min: ['minute', 'minutes'], h: ['hour', 'hours'], N: ['newton', 'newtons'], kN: ['kilonewton', 'kilonewtons'],
+                    J: ['joule', 'joules'], kJ: ['kilojoule', 'kilojoules'], W: ['watt', 'watts'], kW: ['kilowatt', 'kilowatts'],
+                    Pa: ['pascal', 'pascals'], kPa: ['kilopascal', 'kilopascals'], V: ['volt', 'volts'], A: ['ampere', 'amperes'], Hz: ['hertz', 'hertz'],
+                };
+                return `${value} ${units[unit] ? units[unit][Number(value) === 1 ? 0 : 1] : unit}`;
+            })
+            .replace(/(?<![\w])-(?=\d)/g, 'minus ')
+            .replace(/−/g, ' minus ')
+            .replace(/±/g, ' plus or minus ')
+            .replace(/≈|≃/g, ' approximately equals ')
+            .replace(/≠/g, ' is not equal to ')
+            .replace(/≤/g, ' is less than or equal to ')
+            .replace(/≥/g, ' is greater than or equal to ')
+            .replace(/<=/g, ' is less than or equal to ')
+            .replace(/>=/g, ' is greater than or equal to ')
+            .replace(/!=/g, ' is not equal to ')
+            .replace(/°\s*C\b/g, ' degrees Celsius')
+            .replace(/°\s*F\b/g, ' degrees Fahrenheit')
+            .replace(/°/g, ' degrees ')
+            .replace(/∞/g, ' infinity ')
+            .replace(/=/g, ' equals ')
+            .replace(/\+/g, ' plus ')
+            .replace(/\*/g, ' multiplied by ')
+            .replace(/(?<!and)(?<=[\w)])\s*\/\s*(?=[\w(])/gi, ' divided by ')
+            .replace(/%/g, ' percent')
+            .replace(/\b(\d+)\.(\d+)\b/g, '$1 point $2')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        return speechText;
+    };
+
     const splitForSpeech = (text) => {
-        const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [text];
+        const sentences = [];
+        let sentenceStart = 0;
+        for (let index = 0; index < text.length; index += 1) {
+            if (!'.!?'.includes(text[index])) continue;
+            if (text[index] === '.' && /\d/.test(text[index - 1] || '') && /\d/.test(text[index + 1] || '')) continue;
+            let sentenceEnd = index + 1;
+            while (/["'”’)}\]]/.test(text[sentenceEnd] || '')) sentenceEnd += 1;
+            if (sentenceEnd < text.length && !/\s/.test(text[sentenceEnd])) continue;
+            const sentence = text.slice(sentenceStart, sentenceEnd).trim();
+            if (sentence) sentences.push(sentence);
+            sentenceStart = sentenceEnd;
+            while (/\s/.test(text[sentenceStart] || '')) sentenceStart += 1;
+            index = sentenceStart - 1;
+        }
+        const remainder = text.slice(sentenceStart).trim();
+        if (remainder) sentences.push(remainder);
         const result = [];
         let chunk = '';
 
@@ -111,7 +191,7 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
             words.forEach((word) => {
                 const next = chunk ? `${chunk} ${word}` : word;
                 if (next.length > 220 && chunk) {
-                    result.push(chunk);
+                    result.push(`${chunk},`);
                     chunk = word;
                 } else {
                     chunk = next;
@@ -148,7 +228,7 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
         utterance.onend = () => {
             if (generation !== playbackGeneration) return;
             currentChunk += 1;
-            speakNextChunk(generation);
+            window.setTimeout(() => speakNextChunk(generation), 120);
         };
         utterance.onerror = () => {
             if (generation !== playbackGeneration) return;
@@ -163,7 +243,7 @@ document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
         playbackGeneration += 1;
         const generation = playbackGeneration;
         player.cancel();
-        chunks = splitForSpeech(answer?.textContent?.trim() || '');
+        chunks = splitForSpeech(prepareSpeechText(answer?.textContent?.trim() || ''));
         currentChunk = 0;
         if (!chunks.length) {
             status.textContent = 'There is no answer available to read.';

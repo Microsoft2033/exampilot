@@ -7,6 +7,7 @@
     <title>@yield('title', 'Student space') · ExamPilot</title>
     <meta name="description" content="Explore ExamPilot's examination catalogue and prepare with confidence.">
     <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
+    @yield('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="workspace-body">
@@ -16,9 +17,10 @@
             <nav class="side-nav">
                 <a class="side-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}"><span aria-hidden="true">⌂</span>Dashboard</a>
                 <a class="side-link {{ request()->routeIs('practice.*') || request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
+                <a class="side-link {{ request()->routeIs('study-planner.*') ? 'is-active' : '' }}" href="{{ route('study-planner.index') }}"><span aria-hidden="true">✦</span>Subject Planner</a>
+                <a class="side-link {{ request()->routeIs('study-guides.*') ? 'is-active' : '' }}" href="{{ route('study-guides.index') }}"><span aria-hidden="true">✎</span>AI Study Guides</a>
                 <a class="side-link {{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
                 <a class="side-link {{ request()->route('section') === 'ai-tutor' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'ai-tutor') }}"><span aria-hidden="true">✧</span>AI Tutor</a>
-                <a class="side-link {{ request()->route('section') === 'study-resources' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">▧</span>Study Resources</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
                 <a class="side-link {{ request()->routeIs('billing.*') ? 'is-active' : '' }}" href="{{ route('billing.entitlements') }}"><span aria-hidden="true">◇</span>Subscriptions</a>
             </nav>
@@ -33,7 +35,7 @@
                     <summary aria-label="Open more navigation links"><span aria-hidden="true">☰</span><span class="sr-only">More</span></summary>
                     <nav aria-label="More navigation links">
                         <a href="{{ route('workspace.section', 'ai-tutor') }}">AI Tutor</a>
-                        <a href="{{ route('workspace.section', 'study-resources') }}">Study resources</a>
+                        <a href="{{ route('study-guides.index') }}">AI Study Guides</a>
                         <a href="{{ route('billing.entitlements') }}">Subscriptions</a>
                         <a href="{{ route('profile.edit') }}">Profile</a>
                         <a href="{{ route('home') }}">About ExamPilot</a>
@@ -49,7 +51,7 @@
         <a class="{{ request()->routeIs('practice.*', 'exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Practice</a>
         <a class="{{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">◷</span>Mock exams</a>
         <a class="{{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
-        <a class="{{ request()->route('section') === 'study-resources' || request()->route('section') === 'ai-tutor' || request()->routeIs('billing.*', 'profile.*') ? 'is-active' : '' }}" href="{{ route('workspace.section', 'study-resources') }}"><span aria-hidden="true">☰</span>More</a>
+        <a class="{{ request()->routeIs('study-guides.*', 'ai-tutor.*', 'billing.*', 'profile.*') ? 'is-active' : '' }}" href="{{ route('study-guides.index') }}"><span aria-hidden="true">✎</span>Study guides</a>
     </nav>
     @include('components.feedback-popup')
 </body>

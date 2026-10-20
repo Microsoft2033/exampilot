@@ -24,4 +24,10 @@ return [
         'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 5),
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],
+    'groq' => [
+        'api_key' => env('GROQ_API_KEY'),
+        'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
+        'connect_timeout' => (int) env('GROQ_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('GROQ_TIMEOUT', 45),
+    ],
 ];

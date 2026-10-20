@@ -4,6 +4,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use App\Services\Practice\PracticeSessionService;
 use App\Services\Billing\PaymentService;
+use App\Models\QuestionOcrTask;
+use App\Models\AiRequestPayload;
+use App\Services\Ai\TopicTutorService;
+use Illuminate\Support\Facades\Storage;
 
 Artisan::command('about:exampilot', function () {
     $this->comment('ExamPilot application foundation is ready for MVP development.');
@@ -25,3 +29,36 @@ Artisan::command('billing:payments:reconcile', function (PaymentService $payment
 })->purpose('Reconcile pending Paystack payments against the provider API');
 
 Schedule::command('billing:payments:reconcile')->everyTenMinutes()->withoutOverlapping();
+
+Artisan::command('ai:ocr:prune', function (): int {
+    $expired = QuestionOcrTask::query()->where('expires_at', '<=', now())->orderBy('id')->limit(500)->get();
+    foreach ($expired as $task) {
+        if (is_string($task->image_path)) {
+            Storage::disk('local')->delete($task->image_path);
+        }
+        $task->delete();
+    }
+
+    $this->info('Removed '.$expired->count().' expired question OCR task(s).');
+
+    return 0;
+})->purpose('Delete expired OCR results and any remaining private image files');
+
+Schedule::command('ai:ocr:prune')->everyTenMinutes()->withoutOverlapping();
+
+Artisan::command('ai:requests:prune', function (TopicTutorService $tutor): int {
+    $expired = AiRequestPayload::query()->with('aiRequest')
+        ->where('expires_at', '<=', now())->orderBy('id')->limit(200)->get();
+    foreach ($expired as $payload) {
+        if ($payload->aiRequest) {
+            $tutor->releaseFailedRequest($payload->aiRequest, 'queue_payload_expired');
+        }
+        $payload->delete();
+    }
+
+    $this->info('Removed '.$expired->count().' expired AI request payload(s).');
+
+    return 0;
+})->purpose('Release credits and remove encrypted payloads from expired AI tutor jobs');
+
+Schedule::command('ai:requests:prune')->everyTenMinutes()->withoutOverlapping();

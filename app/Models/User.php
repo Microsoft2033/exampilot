@@ -17,7 +17,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $fillable = ['name', 'email', 'password', 'status', 'last_login_at'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 
     protected function casts(): array
     {
@@ -25,6 +25,10 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_enabled_at' => 'datetime',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_last_used_counter' => 'integer',
         ];
     }
 
@@ -76,5 +80,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasAdminAccess(): bool
     {
         return $this->roles()->whereIn('name', ['administrator', 'content_editor', 'content_reviewer'])->exists();
+    }
+
+    public function hasAdminMfaEnabled(): bool
+    {
+        return $this->two_factor_enabled_at !== null && is_string($this->two_factor_secret) && $this->two_factor_secret !== '';
     }
 }
