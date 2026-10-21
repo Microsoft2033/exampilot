@@ -129,6 +129,7 @@ final class QuestionBulkController
                 } else {
                     $validator->sometimes('sample_answer', ['required'], fn () => true);
                     $validator->sometimes('marking_notes', ['required'], fn () => true);
+                    $validator->sometimes('marks', ['required', 'numeric', 'min:0.01'], fn () => true);
                 }
 
                 $options = [];

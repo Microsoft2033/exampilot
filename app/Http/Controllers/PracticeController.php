@@ -39,8 +39,8 @@ class PracticeController
         $sessions = PracticeSession::query()->where('user_id', $request->user()->id)
             ->with(['examSubject.exam.examBody', 'examSubject.subject'])
             ->withCount('questions')
-            ->withCount(['questions as correct_count' => fn ($query) => $query->whereHas('response', fn ($response) => $response->where('is_correct', true))])
-            ->withCount(['questions as graded_count' => fn ($query) => $query->whereHas('response', fn ($response) => $response->whereNotNull('is_correct'))])
+            ->withCount(['questions as correct_count' => fn ($query) => $query->whereHas('question', fn ($question) => $question->where('question_type', 'single_choice'))->whereHas('response', fn ($response) => $response->where('is_correct', true))])
+            ->withCount(['questions as graded_count' => fn ($query) => $query->whereHas('question', fn ($question) => $question->where('question_type', 'single_choice'))->whereHas('response', fn ($response) => $response->whereNotNull('is_correct'))])
             ->latest()->paginate(15);
 
         return view('practice.history', compact('sessions'));

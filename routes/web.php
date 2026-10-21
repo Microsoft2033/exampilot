@@ -166,6 +166,8 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
                 Route::get('/questions/{question}', [AdminQuestionController::class, 'show'])->name('questions.show');
             });
             Route::middleware('can:content.questions.review')->group(function (): void {
+                Route::get('/theory-responses', [\App\Http\Controllers\Admin\TheoryGradingController::class, 'index'])->name('theory-responses.index');
+                Route::post('/theory-responses/{response}/grade', [\App\Http\Controllers\Admin\TheoryGradingController::class, 'grade'])->middleware('throttle:30,1')->name('theory-responses.grade');
                 Route::get('/reports', [AdminQuestionReportController::class, 'index'])->name('reports.index');
                 Route::post('/reports/{report}/review', [AdminQuestionReportController::class, 'update'])->name('reports.update');
             });

@@ -6,11 +6,15 @@
     <div class="page-heading admin-heading"><div><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
 
     @if($session->status === 'submitted')
-        @php($gradedItems = $session->questions->filter(fn ($item) => $item->response?->is_correct !== null))
+        @php($gradedItems = $session->questions->filter(fn ($item) => $item->question->question_type === 'single_choice' && $item->response?->is_correct !== null))
         @php($correctCount = $gradedItems->filter(fn ($item) => $item->response->is_correct)->count())
-        @php($pendingTheoryCount = $session->questions->filter(fn ($item) => $item->question->question_type === 'theory' && filled($item->response?->response_payload['text'] ?? null))->count())
+        @php($gradedTheory = $session->questions->filter(fn ($item) => $item->question->question_type === 'theory' && $item->response?->evaluated_at !== null))
+        @php($theoryMarksAwarded = $gradedTheory->sum(fn ($item) => (float) ($item->response?->marks_awarded ?? 0)))
+        @php($theoryMarksAvailable = $gradedTheory->sum(fn ($item) => (float) ($item->marks_available ?? 0)))
+        @php($pendingTheoryCount = $session->questions->filter(fn ($item) => $item->question->question_type === 'theory' && $item->response?->evaluated_at === null && filled($item->response?->response_payload['text'] ?? null))->count())
         @if($gradedItems->isNotEmpty())<div class="practice-score panel"><span>Objective score</span><strong>{{ $correctCount }} / {{ $gradedItems->count() }}</strong><span>{{ round($correctCount / $gradedItems->count() * 100) }}% correct</span></div>@endif
         @if($pendingTheoryCount > 0)<div class="practice-rights-note">{{ $pendingTheoryCount }} theory response(s) need manual grading and are excluded from this score.</div>@endif
+        @if($gradedTheory->isNotEmpty())<div class="practice-score panel"><span>Theory marks</span><strong>{{ rtrim(rtrim(number_format($theoryMarksAwarded, 2), '0'), '.') }} / {{ rtrim(rtrim(number_format($theoryMarksAvailable, 2), '0'), '.') }}</strong><span>Marked by the ExamPilot content team</span></div>@endif
         @if(!$canReviewAnswers)<p class="practice-rights-note">Question review is unavailable because content rights have changed. Your recorded score remains available.</p>@endif
     @endif
     @if($session->status === 'abandoned')<p class="practice-rights-note">This set is no longer active. The questions or their usage rights changed while it was open.</p>@endif
@@ -31,7 +35,10 @@
                     @if($session->status === 'submitted' && $canReviewAnswers)
                         @php($theoryKey = $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified' && ($key->source ?? $item->version->source)?->allows('answer_key')))
                         @if($theoryKey)<div class="practice-explanation"><strong>Sample answer</strong><div>{{ $theoryKey->answer_payload['sample_answer'] ?? '' }}</div>@if($theoryKey->marking_notes)<strong>Marking guidance</strong><div>{{ $theoryKey->marking_notes }}</div>@endif</div>@endif
-                        <p class="practice-rights-note">Your written response has not been graded.</p>
+                        @if(!$item->response?->evaluated_at)<p class="practice-rights-note">Your written response has not been graded.</p>@endif
+                    @endif
+                    @if($session->status === 'submitted' && $item->response?->evaluated_at)
+                        <div class="practice-explanation"><strong>Marks awarded: {{ $item->response->marks_awarded }} / {{ $item->marks_available }}</strong>@if($item->response->feedback)<div>{{ $item->response->feedback }}</div>@endif</div>
                     @endif
                 @else
                 <div class="practice-options">
