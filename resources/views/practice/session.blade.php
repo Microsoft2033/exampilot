@@ -20,6 +20,7 @@
             <article class="panel practice-question-card">
                 @php($approvedExplanation = $canReviewAnswers ? $item->version->explanations->first(fn ($explanation) => $explanation->verification_status === 'verified' && ($explanation->source === null || $explanation->source->allows('explanation'))) : null)
                 <div class="practice-question-heading"><span>Question {{ $item->position }}</span>@if($item->marks_available)<span>{{ $item->marks_available }} marks</span>@endif</div>
+                @if($item->version->source?->source_type === 'original')<span class="question-origin-badge">ExamPilot Original Practice · Reviewed</span>@endif
                 <div class="admin-question-stem">{{ $item->version->stem }}</div>
                 <div class="practice-options">
                     @foreach($item->version->options as $option)
