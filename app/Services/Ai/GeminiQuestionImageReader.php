@@ -10,7 +10,7 @@ use Throwable;
 
 final class GeminiQuestionImageReader
 {
-    public function extract(UploadedFile $image): AiImageTextResult
+    public function extract(UploadedFile $image, string $transcriptionPrompt = 'Transcribe the exam question visible in this image, including answer choices, numbers, symbols, and labels. Do not solve it or add explanations. Preserve the original wording and line breaks. If a character is unclear, write [unclear] instead of guessing. Return only the transcription.'): AiImageTextResult
     {
         $apiKey = config('services.gemini.api_key');
         $model = config('ai.model');
@@ -38,7 +38,7 @@ final class GeminiQuestionImageReader
                     'contents' => [[
                         'role' => 'user',
                         'parts' => [
-                            ['text' => 'Transcribe the exam question visible in this image, including answer choices, numbers, symbols, and labels. Do not solve it or add explanations. Preserve the original wording and line breaks. If a character is unclear, write [unclear] instead of guessing. Return only the transcription.'],
+                            ['text' => $transcriptionPrompt],
                             ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($imageContents)]],
                         ],
                     ]],

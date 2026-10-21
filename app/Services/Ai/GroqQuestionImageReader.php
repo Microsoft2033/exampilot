@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 
 final class GroqQuestionImageReader
 {
-    public function extract(UploadedFile $image, string $ocrDraft = ''): AiImageTextResult
+    public function extract(UploadedFile $image, string $ocrDraft = '', ?string $transcriptionPrompt = null): AiImageTextResult
     {
         $apiKey = config('services.groq.api_key');
         $model = (string) config('ai.model');
@@ -37,7 +37,7 @@ final class GroqQuestionImageReader
                     'messages' => [[
                         'role' => 'user',
                         'content' => [
-                            ['type' => 'text', 'text' => 'Transcribe the exam question in this image. The image is the source of truth. Check every word, answer choice, number, symbol, formula, fraction, and label against the image. An OCR draft may follow; use it only to help find text and correct any mistakes. Do not solve the question or add explanations. Preserve the original wording and line breaks. Mark unreadable characters as [unclear] instead of guessing. Return only the corrected transcription.'.($ocrDraft !== '' ? "\n\nOCR draft to verify against the image:\n".$ocrDraft : '')],
+                            ['type' => 'text', 'text' => ($transcriptionPrompt ?? 'Transcribe the exam question in this image. The image is the source of truth. Check every word, answer choice, number, symbol, formula, fraction, and label against the image. An OCR draft may follow; use it only to help find text and correct any mistakes. Do not solve the question or add explanations. Preserve the original wording and line breaks. Mark unreadable characters as [unclear] instead of guessing. Return only the corrected transcription.').($ocrDraft !== '' ? "\n\nOCR draft to verify against the image:\n".$ocrDraft : '')],
                             ['type' => 'image_url', 'image_url' => ['url' => 'data:'.$mimeType.';base64,'.base64_encode($contents)]],
                         ],
                     ]],

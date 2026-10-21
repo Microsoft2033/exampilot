@@ -20,7 +20,7 @@
     @if($session->status === 'abandoned')<p class="practice-rights-note">This set is no longer active. The questions or their usage rights changed while it was open.</p>@endif
 
     @if($session->status === 'in_progress' || ($session->status === 'submitted' && $canReviewAnswers))
-    <form class="practice-questions" method="POST" action="{{ route('practice.sessions.submit', $session) }}">
+    <form class="practice-questions" method="POST" action="{{ route('practice.sessions.submit', $session) }}" enctype="multipart/form-data">
         @csrf
         @if($session->status === 'submitted')<input type="hidden" name="practice_session_id" value="{{ $session->id }}">@endif
         @foreach($session->questions as $item)
@@ -31,7 +31,17 @@
                 <div class="admin-question-stem">{{ $item->version->stem }}</div>
                 @if($item->question->question_type === 'theory')
                     <label class="practice-theory-answer" for="answer-{{ $item->id }}">Your answer</label>
-                    <textarea id="answer-{{ $item->id }}" name="answers[{{ $item->id }}]" rows="7" maxlength="20000" placeholder="Write your answer here" @disabled($session->status !== 'in_progress')>{{ old('answers.'.$item->id, $item->response?->response_payload['text'] ?? '') }}</textarea>
+                    @php($answerOcrPreview = session('answer_ocr_preview'))
+                    @php($answerText = is_array($answerOcrPreview) && (int) ($answerOcrPreview['question_id'] ?? 0) === (int) $item->id ? $answerOcrPreview['text'] : old('answers.'.$item->id, $item->response?->response_payload['text'] ?? ''))
+                    @if(is_array($answerOcrPreview) && (int) ($answerOcrPreview['question_id'] ?? 0) === (int) $item->id)<p class="practice-rights-note" role="status">Text extracted from your image. Review and edit it below before submitting your answers.</p>@endif
+                    <textarea id="answer-{{ $item->id }}" name="answers[{{ $item->id }}]" rows="7" maxlength="20000" placeholder="Write your answer here" @disabled($session->status !== 'in_progress')>{{ $answerText }}</textarea>
+                    @if($session->status === 'in_progress')
+                        <label class="practice-theory-answer" for="answer-image-{{ $item->id }}">Or upload a photo of your written answer</label>
+                        <input id="answer-image-{{ $item->id }}" type="file" name="answer_image[{{ $item->id }}]" accept="image/jpeg,image/png,image/webp">
+                        <button class="admin-outline-button" type="submit" formmethod="POST" formaction="{{ route('practice.sessions.answer-image', [$session, $item]) }}" formnovalidate>Extract text for preview</button>
+                        <small>JPG, PNG, or WebP up to 8 MB. OCR is a draft: check and edit every word before submitting.</small>
+                        @if($errors->has('answer_image.'.$item->id))<p class="practice-rights-note" role="alert">{{ $errors->first('answer_image.'.$item->id) }}</p>@endif
+                    @endif
                     @if($session->status === 'submitted' && $canReviewAnswers)
                         @php($theoryKey = $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified' && ($key->source ?? $item->version->source)?->allows('answer_key')))
                         @if($theoryKey)<div class="practice-explanation"><strong>Sample answer</strong><div>{{ $theoryKey->answer_payload['sample_answer'] ?? '' }}</div>@if($theoryKey->marking_notes)<strong>Marking guidance</strong><div>{{ $theoryKey->marking_notes }}</div>@endif</div>@endif

@@ -101,6 +101,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::post('/practice/sessions', [PracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.sessions.start');
         Route::get('/practice/sessions/{session}', [PracticeController::class, 'show'])->name('practice.sessions.show');
         Route::post('/practice/sessions/{session}/submit', [PracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.sessions.submit');
+        Route::post('/practice/sessions/{session}/questions/{sessionQuestion}/answer-image', [PracticeController::class, 'readTheoryAnswerImage'])->middleware('throttle:ai-tutor')->name('practice.sessions.answer-image');
         Route::post('/practice/sessions/{session}/questions/{question}/report', [QuestionReportController::class, 'store'])->middleware('throttle:question-report')->name('practice.questions.report');
         Route::get('/mock-exams', [MockExamController::class, 'index'])->name('mock-exams.index');
         Route::post('/mock-exams/attempts', [MockExamController::class, 'start'])->middleware('throttle:practice-start')->name('mock-exams.attempts.start');

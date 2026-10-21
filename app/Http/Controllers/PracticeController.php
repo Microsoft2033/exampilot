@@ -6,10 +6,14 @@ use App\Models\ExamSubject;
 use App\Models\ExamYear;
 use App\Models\PracticeSession;
 use App\Models\Topic;
+use App\Models\PracticeSessionQuestion;
+use App\Exceptions\QuestionOcrException;
+use App\Services\Ai\QuestionOcrService;
 use App\Services\Practice\PracticeSessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Str;
 
 class PracticeController
 {
@@ -90,5 +94,34 @@ class PracticeController
         $practice->submit($session, $data['answers'] ?? []);
 
         return redirect()->route('practice.sessions.show', $session)->with('success', 'Your practice is complete. Review your answers and score below.');
+    }
+
+    public function readTheoryAnswerImage(Request $request, PracticeSession $session, PracticeSessionQuestion $sessionQuestion, QuestionOcrService $ocr): RedirectResponse
+    {
+        abort_unless((int) $session->user_id === (int) $request->user()->id, 404);
+        abort_unless((int) $sessionQuestion->practice_session_id === (int) $session->id, 404);
+        abort_unless($session->status === 'in_progress' && $sessionQuestion->question()->where('question_type', 'theory')->exists(), 404);
+
+        $imageKey = 'answer_image.'.$sessionQuestion->id;
+        $validated = $request->validate([
+            'answer_image' => ['required', 'array'],
+            $imageKey => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192', 'dimensions:max_width=5000,max_height=5000'],
+            'answers' => ['nullable', 'array'],
+            'answers.*' => ['nullable', 'string', 'max:20000'],
+        ]);
+
+        try {
+            $requestLimit = (int) config('services.'.config('ai.provider', 'gemini').'.timeout', 45);
+            set_time_limit(max((int) ini_get('max_execution_time'), $requestLimit + (int) config('ocr.timeout', 20) + 15));
+            $recognizedText = $ocr->extract($request->file($imageKey), $request->user(), (string) Str::uuid(), 'answer');
+        } catch (QuestionOcrException $exception) {
+            return redirect()->route('practice.sessions.show', $session)
+                ->withErrors(['answer_image.'.$sessionQuestion->id => $exception->getMessage()])
+                ->withInput(['answers' => $validated['answers'] ?? []]);
+        }
+
+        return redirect()->route('practice.sessions.show', $session)
+            ->with('answer_ocr_preview', ['question_id' => $sessionQuestion->id, 'text' => $recognizedText])
+            ->withInput(['answers' => $validated['answers'] ?? []]);
     }
 }
