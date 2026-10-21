@@ -8,13 +8,21 @@
     <div class="admin-review-grid">
         <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Question content</h2><p>Version {{ $question->currentVersion?->version_number }}</p></div></div><div class="admin-question-stem">{{ $question->currentVersion?->stem }}</div>
             @if ($question->currentVersion)
-                <ol class="admin-options" type="A">@foreach ($question->currentVersion->options as $option)<li><span>{{ $option->option_key }}</span>{{ $option->option_text }}</li>@endforeach</ol>
+                @if($question->question_type === 'theory')
+                    @foreach($question->currentVersion->answerKeys as $theoryKey)
+                        <div class="admin-answer-key"><strong>Sample answer</strong><div>{{ $theoryKey->answer_payload['sample_answer'] ?? 'Not provided' }}</div></div>
+                        @if($theoryKey->marking_notes)<div class="practice-explanation"><strong>Marking notes</strong><div>{{ $theoryKey->marking_notes }}</div></div>@endif
+                        @if($theoryKey->accepted_answers)<div class="admin-review-meta"><span>Accepted alternatives<strong>{{ implode(' · ', $theoryKey->accepted_answers) }}</strong></span></div>@endif
+                    @endforeach
+                @else
+                    <ol class="admin-options" type="A">@foreach ($question->currentVersion->options as $option)<li><span>{{ $option->option_key }}</span>{{ $option->option_text }}</li>@endforeach</ol>
+                @endif
                 <div class="admin-review-meta"><span>Source<strong>{{ $question->currentVersion->source?->name ?? 'Missing' }}</strong></span><span>Rights<strong>{{ $question->currentVersion->source?->rights_status ? str_replace('_', ' ', ucfirst($question->currentVersion->source->rights_status)) : 'Unknown' }}</strong></span><span>Topics<strong>{{ $question->topics->pluck('name')->join(', ') ?: 'Not tagged' }}</strong></span></div>
             @endif
         </section>
         <section class="panel admin-review-card"><div class="panel-heading"><div><h2>Answer key</h2><p>Visible to authorized content staff only.</p></div></div>
             @forelse ($question->currentVersion?->answerKeys ?? [] as $answerKey)
-                <div class="admin-answer-key"><strong>{{ strtoupper($answerKey->answer_payload['option'] ?? 'Unspecified') }}</strong><span class="content-status content-status-{{ $answerKey->verification_status }}">{{ str_replace('_', ' ', ucfirst($answerKey->verification_status)) }}</span></div>
+                <div class="admin-answer-key"><strong>{{ $answerKey->answer_type === 'option' ? strtoupper($answerKey->answer_payload['option'] ?? 'Unspecified') : 'Theory response' }}</strong><span class="content-status content-status-{{ $answerKey->verification_status }}">{{ str_replace('_', ' ', ucfirst($answerKey->verification_status)) }}</span></div>
                 @if ($answerKey->verification_status !== 'verified' && $question->status === 'in_review')
                     @can('content.questions.review')<form method="POST" action="{{ route('admin.content.questions.answers.verify', [$question, $answerKey]) }}" class="admin-inline-form">@csrf<button class="admin-outline-button" type="submit">Verify answer</button></form>@endcan
                 @endif

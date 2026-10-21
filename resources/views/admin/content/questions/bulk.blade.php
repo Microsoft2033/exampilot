@@ -22,7 +22,7 @@
                     <input id="bulk-csv" type="file" name="file" accept=".csv,text/csv" required>
                     <button class="primary-button" type="submit">Validate and preview</button>
                 </form>
-                <p class="admin-bulk-note">Each row needs an active exam subject ID, a content source ID, a stem, at least two options, and a correct option label. Put multiple topic IDs in one cell separated by <code>|</code>. Imported answer keys remain unverified until reviewed.</p>
+                <p class="admin-bulk-note">Each row needs an active exam subject ID, a content source ID, and a stem. Leave <code>question_type</code> blank or set it to <code>single_choice</code> for objective questions. For theory, set it to <code>theory</code> and provide <code>sample_answer</code> plus <code>marking_notes</code>. Accepted answer variants and topic IDs can be separated with <code>|</code>. Imported answers remain unverified drafts.</p>
             </section>
         @endcan
 
@@ -43,7 +43,7 @@
 
     @isset($preview)
         <section class="panel admin-panel admin-bulk-preview" aria-labelledby="bulk-preview-heading">
-            <div class="panel-heading"><div><h2 id="bulk-preview-heading">Import preview</h2><p>{{ count($preview['valid_rows']) }} row(s) ready to create as drafts; {{ count($preview['errors']) }} row(s) need correction and will be skipped.</p></div></div>
+                <div class="panel-heading"><div><h2 id="bulk-preview-heading">Import preview</h2><p>{{ count($preview['valid_rows']) }} objective or theory row(s) ready to create as drafts; {{ count($preview['errors']) }} row(s) need correction and will be skipped.</p></div></div>
             @if ($preview['valid_rows'] !== [])
                 <form class="admin-bulk-form" method="POST" action="{{ route('admin.content.questions.bulk.commit') }}">
                     @csrf
@@ -58,9 +58,9 @@
 
             @if ($preview['valid_rows'] !== [])
                 <h3>Rows that will be imported</h3>
-                <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>CSV row</th><th>Exam subject</th><th>Question preview</th></tr></thead><tbody>
+                <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>CSV row</th><th>Exam subject</th><th>Type</th><th>Question preview</th></tr></thead><tbody>
                     @foreach ($preview['valid_rows'] as $row)
-                        <tr><td>{{ $row['row'] }}</td><td>#{{ $row['exam_subject_id'] }}</td><td>{{ \Illuminate\Support\Str::limit($row['stem'], 120) }}</td></tr>
+                        <tr><td>{{ $row['row'] }}</td><td>#{{ $row['exam_subject_id'] }}</td><td>{{ str_replace('_', ' ', ucfirst($row['question_type'])) }}</td><td>{{ \Illuminate\Support\Str::limit($row['stem'], 120) }}</td></tr>
                     @endforeach
                 </tbody></table></div>
             @endif

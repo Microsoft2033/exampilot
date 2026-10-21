@@ -23,8 +23,8 @@ final class QuestionBulkController
     private const MAX_EXPORT_ROWS = 500;
     private const CSV_HEADERS = [
         'exam_subject_id', 'source_id', 'exam_year_id', 'paper_code', 'question_number',
-        'difficulty', 'marks', 'stem', 'option_a', 'option_b', 'option_c', 'option_d',
-        'option_e', 'option_f', 'option_g', 'option_h', 'correct_option', 'topic_ids', 'explanation',
+        'question_type', 'difficulty', 'marks', 'instructions', 'stem', 'option_a', 'option_b', 'option_c', 'option_d',
+        'option_e', 'option_f', 'option_g', 'option_h', 'correct_option', 'sample_answer', 'accepted_answers', 'marking_notes', 'topic_ids', 'explanation',
     ];
 
     public function index(): View
@@ -68,7 +68,7 @@ final class QuestionBulkController
             if (count($header) !== count(array_unique($header)) || array_diff($header, self::CSV_HEADERS) !== []) {
                 return back()->withErrors(['file' => 'The header contains duplicate or unsupported columns. Download the template and use its column names.']);
             }
-            foreach (['exam_subject_id', 'source_id', 'stem', 'option_a', 'option_b', 'correct_option'] as $required) {
+            foreach (['exam_subject_id', 'source_id', 'stem'] as $required) {
                 if (! in_array($required, $header, true)) {
                     return back()->withErrors(['file' => "The required column {$required} is missing."]);
                 }
@@ -99,21 +99,37 @@ final class QuestionBulkController
                     'exam_year_id' => ['nullable', 'integer', 'exists:exam_years,id'],
                     'paper_code' => ['nullable', 'string', 'max:80'],
                     'question_number' => ['nullable', 'string', 'max:40'],
+                    'question_type' => ['nullable', 'in:single_choice,theory'],
                     'difficulty' => ['nullable', 'in:easy,medium,hard'],
                     'marks' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
+                    'instructions' => ['nullable', 'string', 'max:5000'],
                     'stem' => ['required', 'string', 'max:20000'],
-                    'option_a' => ['required', 'string', 'max:5000'],
-                    'option_b' => ['required', 'string', 'max:5000'],
+                    'option_a' => ['nullable', 'string', 'max:5000'],
+                    'option_b' => ['nullable', 'string', 'max:5000'],
                     'option_c' => ['nullable', 'string', 'max:5000'],
                     'option_d' => ['nullable', 'string', 'max:5000'],
                     'option_e' => ['nullable', 'string', 'max:5000'],
                     'option_f' => ['nullable', 'string', 'max:5000'],
                     'option_g' => ['nullable', 'string', 'max:5000'],
                     'option_h' => ['nullable', 'string', 'max:5000'],
-                    'correct_option' => ['required', 'regex:/^[A-H]$/i'],
+                    'correct_option' => ['nullable', 'regex:/^[A-H]$/i'],
+                    'sample_answer' => ['nullable', 'string', 'max:20000'],
+                    'accepted_answers' => ['nullable', 'string', 'max:10000'],
+                    'marking_notes' => ['nullable', 'string', 'max:20000'],
                     'topic_ids' => ['nullable', 'string', 'max:500'],
                     'explanation' => ['nullable', 'string', 'max:10000'],
                 ]);
+
+                $questionType = filled($row['question_type'] ?? null) ? $row['question_type'] : 'single_choice';
+                $validator->setData([...$row, 'question_type' => $questionType]);
+                if ($questionType === 'single_choice') {
+                    $validator->sometimes('option_a', ['required'], fn () => true);
+                    $validator->sometimes('option_b', ['required'], fn () => true);
+                    $validator->sometimes('correct_option', ['required'], fn () => true);
+                } else {
+                    $validator->sometimes('sample_answer', ['required'], fn () => true);
+                    $validator->sometimes('marking_notes', ['required'], fn () => true);
+                }
 
                 $options = [];
                 foreach (range('A', 'H') as $key) {
@@ -122,11 +138,11 @@ final class QuestionBulkController
                         $options[$key] = $value;
                     }
                 }
-                if (count($options) < 2) {
+                if ($questionType === 'single_choice' && count($options) < 2) {
                     $validator->errors()->add('options', 'At least two non-empty options are required.');
                 }
                 $correctOption = Str::upper((string) ($row['correct_option'] ?? ''));
-                if (! isset($options[$correctOption])) {
+                if ($questionType === 'single_choice' && ! isset($options[$correctOption])) {
                     $validator->errors()->add('correct_option', 'The correct option must name a supplied option.');
                 }
 
@@ -155,12 +171,17 @@ final class QuestionBulkController
                         'question_number' => $row['question_number'] ?? null,
                         'difficulty' => $row['difficulty'] ?? null,
                         'marks' => $row['marks'] ?? null,
+                        'instructions' => $row['instructions'] ?? null,
                     ],
+                    'question_type' => $questionType,
                     'exam_subject_id' => (int) $row['exam_subject_id'],
                     'source_id' => (int) $row['source_id'],
                     'stem' => $row['stem'],
                     'options' => $options,
-                    'correct_option' => $correctOption,
+                    'correct_option' => $questionType === 'single_choice' ? $correctOption : null,
+                    'sample_answer' => $row['sample_answer'] ?? null,
+                    'accepted_answers' => array_values(array_filter(array_map('trim', explode('|', (string) ($row['accepted_answers'] ?? ''))))),
+                    'marking_notes' => $row['marking_notes'] ?? null,
                     'topic_ids' => $topicIds,
                     'explanation' => $row['explanation'] ?? null,
                 ];
@@ -221,7 +242,11 @@ final class QuestionBulkController
                 continue;
             }
 
-            $content->createDraft($examSubject, $source, $request->user(), $row['attributes'], $row['stem'], $row['options'], $row['correct_option'], $row['topic_ids'], $row['explanation']);
+            if ($row['question_type'] === 'theory') {
+                $content->createTheoryDraft($examSubject, $source, $request->user(), $row['attributes'], $row['stem'], $row['sample_answer'], $row['marking_notes'], $row['accepted_answers'], $row['topic_ids']);
+            } else {
+                $content->createDraft($examSubject, $source, $request->user(), $row['attributes'], $row['stem'], $row['options'], $row['correct_option'], $row['topic_ids'], $row['explanation']);
+            }
             $created++;
         }
 

@@ -273,6 +273,62 @@ final class QuestionContentService
         });
     }
 
+    /** Create a theory question draft with a sample answer and marking guidance. */
+    public function createTheoryDraft(
+        ExamSubject $examSubject,
+        ContentSource $source,
+        User $author,
+        array $attributes,
+        string $stem,
+        string $sampleAnswer,
+        string $markingNotes,
+        array $acceptedAnswers = [],
+        array $topicIds = [],
+    ): Question {
+        if (trim($stem) === '' || trim($sampleAnswer) === '' || trim($markingNotes) === '') {
+            throw new InvalidArgumentException('Theory question text, sample answer, and marking notes are required.');
+        }
+
+        return DB::transaction(function () use ($examSubject, $source, $author, $attributes, $stem, $sampleAnswer, $markingNotes, $acceptedAnswers, $topicIds): Question {
+            $question = Question::query()->create([
+                'exam_subject_id' => $examSubject->id,
+                'exam_year_id' => $attributes['exam_year_id'] ?? null,
+                'paper_code' => $attributes['paper_code'] ?? null,
+                'question_number' => $attributes['question_number'] ?? null,
+                'question_type' => 'theory',
+                'difficulty' => $attributes['difficulty'] ?? null,
+                'marks' => $attributes['marks'] ?? null,
+                'status' => 'draft',
+                'created_by' => $author->id,
+            ]);
+            $version = $question->versions()->create([
+                'version_number' => 1,
+                'stem' => trim($stem),
+                'instructions' => $attributes['instructions'] ?? null,
+                'answer_format' => 'text',
+                'source_id' => $source->id,
+                'content_fingerprint' => hash('sha256', Str::lower(trim($stem))),
+                'created_by' => $author->id,
+                'created_at' => now(),
+            ]);
+            $version->answerKeys()->create([
+                'answer_type' => 'text',
+                'answer_payload' => ['sample_answer' => trim($sampleAnswer)],
+                'accepted_answers' => array_values(array_filter(array_map('trim', $acceptedAnswers))),
+                'marking_notes' => trim($markingNotes),
+                'marks_available' => $attributes['marks'] ?? null,
+                'verification_status' => 'unverified',
+                'source_id' => $source->id,
+            ]);
+            $question->forceFill(['current_version_id' => $version->id])->save();
+            if ($topicIds !== []) {
+                $question->topics()->sync($topicIds);
+            }
+
+            return $question->load('currentVersion.answerKeys');
+        });
+    }
+
     public function submitForReview(Question $question): Question
     {
         if ($question->status !== 'draft') {
