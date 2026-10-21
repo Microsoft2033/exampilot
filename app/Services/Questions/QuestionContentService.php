@@ -285,6 +285,10 @@ final class QuestionContentService
         array $acceptedAnswers = [],
         array $topicIds = [],
     ): Question {
+        $examSubject->loadMissing('exam.examBody');
+        if (strtoupper((string) $examSubject->exam?->examBody?->code) === 'JAMB') {
+            throw new InvalidArgumentException('JAMB question-bank items must be objective questions.');
+        }
         if (trim($stem) === '' || trim($sampleAnswer) === '' || trim($markingNotes) === '') {
             throw new InvalidArgumentException('Theory question text, sample answer, and marking notes are required.');
         }

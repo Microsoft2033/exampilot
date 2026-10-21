@@ -33,6 +33,7 @@ final class PracticeSessionService
             ->where('status', 'published')
             ->where('exam_subject_id', $examSubjectId)
             ->where('question_type', $questionType ?? 'single_choice')
+            ->when(($questionType ?? 'single_choice') === 'theory', fn ($query) => $query->whereHas('examSubject.exam.examBody', fn ($body) => $body->where('code', '!=', 'JAMB')))
             ->when($examYearId, fn ($query) => $query->where('exam_year_id', $examYearId))
             ->when($topicId, fn ($query) => $query->whereHas('topics', fn ($topics) => $topics->whereKey($topicId)->where('status', 'active')))
             ->when(filled($search), fn ($query) => $query->whereHas('currentVersion', fn ($version) => $version

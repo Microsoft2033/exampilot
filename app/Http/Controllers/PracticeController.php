@@ -26,6 +26,10 @@ class PracticeController
         $examSubject = ExamSubject::query()->whereKey($data['exam_subject_id'])
             ->where('status', 'active')->whereHas('subject', fn ($query) => $query->where('status', 'active'))
             ->whereHas('exam', fn ($query) => $query->where('status', 'active'))->firstOrFail();
+        $examSubject->loadMissing('exam.examBody');
+        if (($data['question_type'] ?? 'single_choice') === 'theory' && strtoupper((string) $examSubject->exam->examBody->code) === 'JAMB') {
+            return back()->withErrors(['question_type' => 'JAMB practice is objective-only.'])->withInput();
+        }
         if (! empty($data['topic_id']) && ! Topic::query()->whereKey($data['topic_id'])->where('subject_id', $examSubject->subject_id)->where('status', 'active')->exists()) {
             return back()->withErrors(['topic_id' => 'Choose a topic from the selected subject.'])->withInput();
         }

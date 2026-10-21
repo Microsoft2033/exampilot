@@ -31,7 +31,7 @@
                             <form method="POST" action="{{ route('practice.sessions.start') }}" class="catalogue-practice-form">
                                 @csrf
                                 <input type="hidden" name="exam_subject_id" value="{{ $examSubject->id }}">
-                                <label>Question type<select name="question_type"><option value="single_choice">Objective</option><option value="theory">Theory</option></select></label>
+                                <label>Question type<select name="question_type"><option value="single_choice">Objective</option>@if(strtoupper($examBody->code) !== 'JAMB')<option value="theory">Theory</option>@endif</select></label>
                                 <label>Questions<select name="question_count">@foreach([5, 10, 20, 40] as $count)<option value="{{ $count }}">{{ $count }}</option>@endforeach</select></label>
                                 <button class="admin-outline-button" type="submit">Start ExamPilot practice</button>
                             </form>

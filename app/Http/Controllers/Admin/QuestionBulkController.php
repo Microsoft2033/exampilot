@@ -147,9 +147,12 @@ final class QuestionBulkController
                     $validator->errors()->add('correct_option', 'The correct option must name a supplied option.');
                 }
 
-                $examSubject = isset($row['exam_subject_id']) ? ExamSubject::query()->with('exam')->find($row['exam_subject_id']) : null;
+                $examSubject = isset($row['exam_subject_id']) ? ExamSubject::query()->with('exam.examBody')->find($row['exam_subject_id']) : null;
                 if ($examSubject && ($examSubject->status !== 'active' || ! $examSubject->exam || $examSubject->exam->status !== 'active' || $examSubject->subject()->where('status', 'active')->doesntExist())) {
                     $validator->errors()->add('exam_subject_id', 'The examination subject is not active.');
+                }
+                if ($questionType === 'theory' && strtoupper((string) $examSubject?->exam?->examBody?->code) === 'JAMB') {
+                    $validator->errors()->add('question_type', 'JAMB question-bank items must be objective questions.');
                 }
 
                 $topicIds = $this->topicIds($row['topic_ids'] ?? '');
