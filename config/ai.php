@@ -6,9 +6,13 @@ return [
     'provider' => env('AI_TUTOR_PROVIDER', 'groq'),
     'model' => env('AI_TUTOR_MODEL', 'qwen/qwen3.8-27b'),
     'max_output_tokens' => (int) env('AI_MAX_OUTPUT_TOKENS', 4096),
+    'task_max_output_tokens' => [
+        'student_quiz' => (int) env('AI_STUDENT_QUIZ_MAX_OUTPUT_TOKENS', 16000),
+    ],
     'required_entitlement' => 'ai.tutor',
+    'free_student_tasks' => ['student_quiz'],
     'topic_credit_cost' => (int) env('AI_TUTOR_TOPIC_CREDIT_COST', 1),
-    'tasks' => ['explain_mcq', 'give_hint', 'evaluate_theory', 'generate_practice', 'course_subject_planner', 'generate_study_guide', 'solve_theory', 'image_question', 'general_tutor', 'topic_tutor'],
+    'tasks' => ['explain_mcq', 'give_hint', 'evaluate_theory', 'generate_practice', 'course_subject_planner', 'generate_study_guide', 'student_quiz', 'solve_theory', 'image_question', 'general_tutor', 'topic_tutor'],
     'generated_practice_ttl_minutes' => (int) env('AI_GENERATED_PRACTICE_TTL_MINUTES', 60),
     'limits' => [
         'requests_per_user_per_day' => (int) env('AI_MAX_REQUESTS_PER_USER_PER_DAY', 20),

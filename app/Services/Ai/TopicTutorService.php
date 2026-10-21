@@ -177,14 +177,25 @@ final class TopicTutorService
 
     public function generatePractice(User $user, string $topic, int $count, string $idempotencyKey): array
     {
-        $systemPrompt = 'You are ExamPilot, a Nigerian secondary-school examination question writer. Create original practice questions only; never claim they are official past questions. Return only valid JSON with this exact shape: {"questions":[{"question":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","explanation":"..."}]}. Provide exactly the requested number of distinct, self-contained single-answer multiple-choice questions. Each must have four plausible options, exactly one correct answer, and a concise explanation. Do not include Markdown or text outside the JSON.';
-        $content = "Create {$count} original multiple-choice practice questions about: {$topic}. Target Nigerian senior-secondary/UTME level when suitable. Check that each answer key matches the explanation.";
+        $systemPrompt = 'You are ExamPilot, a careful Nigerian secondary-school examination question writer. Create original practice questions only; never present them as official past questions. Write in clear, natural, age-appropriate English. Every question must be grammatically complete, specific to the requested topic, self-contained, and solvable from the information given. Avoid awkward phrasing, vague references, unnecessary wording, and ambiguous assumptions. Return only valid JSON with this exact shape: {"questions":[{"question":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","explanation":"..."}]}. Return exactly the requested number of distinct questions. Each must have four plausible options and exactly one correct answer. Write all mathematics as plain text, never LaTeX or dollar-delimited math. In algebraic expressions, show multiplication with *, division with /, subtraction with -, and powers with ^. Use parentheses to make the numerator and denominator explicit; for example write ((a^5 * b^2) / (a^3 * b)), not a^5 b^2/a^3 b. For calculation questions, state all required values with units and make clear what quantity is being asked for. Use consistent units unless unit conversion is being tested. Ensure every option uses a consistent format and unit, and make distractors reflect plausible calculation errors. In each calculation explanation, show the known values, the relevant formula, substitution with units, the key arithmetic steps, and the final value with unit and sensible rounding. Keep non-calculation explanations concise but clear. Before returning, independently solve every question and verify that its answer letter points to the matching option and that the explanation reaches that same answer. Escape JSON strings correctly. Do not include Markdown or text outside the JSON.';
+        $content = "Create {$count} original multiple-choice practice questions about this topic: {$topic}. Target Nigerian senior-secondary/UTME level when suitable. Include calculation questions when the topic calls for them; do not force calculations into a non-calculation topic. Vary the question wording and skill tested. Make each question understandable without relying on another question.";
         $validator = fn (string $text): array => $this->validateGeneratedPractice($text, $count);
 
         return $this->generate($user, $idempotencyKey, [
             ['role' => 'system', 'content' => $systemPrompt],
             ['role' => 'user', 'content' => $content],
         ], 'generate_practice', 'learner_topic', [], $validator);
+    }
+
+    public function generateStudentQuiz(User $user, string $topic, int $count, string $idempotencyKey): array
+    {
+        $systemPrompt = 'You are ExamPilot, an expert Nigerian secondary-school quiz writer. Create original multiple-choice questions only. Write clear, age-appropriate English. Questions must be self-contained, unambiguous, and specifically about the requested topic. Use plain text mathematics only: *, /, -, +, ^ and parentheses; never LaTeX or dollar-delimited math. Include all values and units required to solve calculations. Return only valid JSON in this exact shape: {"questions":[{"question":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"A","explanation":"..."}]}. Return exactly the requested number of distinct questions, each with exactly four plausible options and one correct answer. For calculations, make the correct option match the worked explanation, which must show the formula, substitution, arithmetic and final answer. Independently verify every answer before returning. Do not include Markdown or text outside the JSON.';
+        $validator = fn (string $text): array => $this->validateGeneratedPractice($text, $count);
+
+        return $this->generate($user, $idempotencyKey, [
+            ['role' => 'system', 'content' => $systemPrompt],
+            ['role' => 'user', 'content' => "Create {$count} original quiz questions on: {$topic}. Mix recall, understanding, and application questions where appropriate."],
+        ], 'student_quiz', 'learner_topic', [], $validator, 0, ['maxOutputTokens' => min(16000, max(4096, $count * 550))]);
     }
 
     public function recommendCourseSubjects(User $user, string $exam, string $course, array $catalogueSubjects, string $idempotencyKey): array
@@ -315,14 +326,14 @@ final class TopicTutorService
                 || ! is_string($row['explanation'] ?? null)) {
                 throw new AiTutorProviderException('The tutor returned an incomplete practice question. Please try again.', 'invalid_response');
             }
-            $question = trim($row['question']);
-            $explanation = trim($row['explanation']);
+            $question = $this->plainTextForPractice($row['question']);
+            $explanation = $this->plainTextForPractice($row['explanation']);
             $options = [];
             foreach (['A', 'B', 'C', 'D'] as $letter) {
                 if (! is_string($row['options'][$letter] ?? null) || trim($row['options'][$letter]) === '') {
                     throw new AiTutorProviderException('The tutor returned incomplete answer choices. Please try again.', 'invalid_response');
                 }
-                $options[$letter] = trim($row['options'][$letter]);
+                $options[$letter] = $this->plainTextForPractice($row['options'][$letter]);
             }
             $answer = Str::upper(trim($row['answer']));
             $fingerprint = Str::lower(preg_replace('/\s+/', ' ', $question) ?? $question);
@@ -337,6 +348,17 @@ final class TopicTutorService
         return $validated;
     }
 
+    private function plainTextForPractice(string $text): string
+    {
+        $text = str_replace(['\\(', '\\)', '\\[', '\\]', '$$'], '', $text);
+        $text = str_replace(['\\times', '\\cdot', '\\div', '\\minus', '\\le', '\\ge', '\\neq', '\\approx', '\\pi', '\\,', '\\;', '\\ '], ['*', '*', '/', '-', '<=', '>=', '!=', '~=', 'pi', '', '', ''], $text);
+        $text = preg_replace_callback('/\\\\frac\{([^{}]+)\}\{([^{}]+)\}/', fn (array $match) => '('.$match[1].' / '.$match[2].')', $text) ?? $text;
+        $text = preg_replace_callback('/\\\\sqrt\{([^{}]+)\}/', fn (array $match) => 'square root of '.$match[1], $text) ?? $text;
+        $text = str_replace(['\\left', '\\right', '$', '{', '}'], '', $text);
+
+        return trim(preg_replace('/[ \t]+/', ' ', $text) ?? $text);
+    }
+
     /** @param list<array{role: string, content: string}> $messages */
     private function generate(
         User $user,
@@ -346,16 +368,18 @@ final class TopicTutorService
         string $contentKind = 'learner_topic',
         array $metadata = [],
         ?Closure $validateOutput = null,
+        ?int $creditCostOverride = null,
+        array $providerOptions = [],
     ): array
     {
-        $creditCost = (int) config('ai.topic_credit_cost', 1);
+        $creditCost = $creditCostOverride ?? (int) config('ai.topic_credit_cost', 1);
         $request = $this->requests->start($user, $task, $idempotencyKey, $creditCost, ['content_kind' => $contentKind, ...$metadata]);
         if ($request->status !== 'running') {
             throw ValidationException::withMessages(['message' => 'This tutor request was already processed. Send a new message to continue.']);
         }
 
         try {
-            $result = $this->cleanTutorFormatting($this->providers->current()->generate(new AiGenerationInput($task, $messages)));
+            $result = $this->cleanTutorFormatting($this->providers->current()->generate(new AiGenerationInput($task, $messages, $providerOptions)));
             $validatedOutput = $validateOutput ? $validateOutput($result->text) : null;
             $request->forceFill(['input_tokens' => $result->inputTokens, 'output_tokens' => $result->outputTokens])->save();
             $this->credits->settle($request, $creditCost);

@@ -22,8 +22,9 @@ final class AiUsagePolicy
             throw ValidationException::withMessages(['task' => 'This AI tutor task is not available.']);
         }
 
+        $isFreeStudentTask = in_array($task, config('ai.free_student_tasks', []), true);
         $requiredEntitlement = (string) config('ai.required_entitlement', 'ai.tutor');
-        if (! $this->entitlements->allows($user, $requiredEntitlement)) {
+        if (! $isFreeStudentTask && ! $this->entitlements->allows($user, $requiredEntitlement)) {
             throw ValidationException::withMessages(['ai' => 'An active AI tutor entitlement is required.']);
         }
 

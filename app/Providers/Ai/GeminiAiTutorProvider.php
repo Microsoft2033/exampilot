@@ -28,7 +28,7 @@ final class GeminiAiTutorProvider implements AiTutorProvider
         }
 
         [$contents, $systemInstruction] = $this->contents($input);
-        $maxOutputTokens = (int) config('ai.max_output_tokens', 1200);
+        $maxOutputTokens = (int) config('ai.task_max_output_tokens.'.$input->task, config('ai.max_output_tokens', 1200));
         $body = [
             'contents' => $contents,
             'generationConfig' => [

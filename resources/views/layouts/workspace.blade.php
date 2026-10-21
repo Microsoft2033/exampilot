@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#082f68">
     <title>@yield('title', 'Student space') · ExamPilot</title>
     <meta name="description" content="Explore ExamPilot's examination catalogue and prepare with confidence.">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
     @yield('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -19,6 +20,7 @@
                 <a class="side-link {{ request()->routeIs('practice.*') || request()->routeIs('exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Past Questions</a>
                 <a class="side-link {{ request()->routeIs('study-planner.*') ? 'is-active' : '' }}" href="{{ route('study-planner.index') }}"><span aria-hidden="true">✦</span>Subject Planner</a>
                 <a class="side-link {{ request()->routeIs('study-guides.*') ? 'is-active' : '' }}" href="{{ route('study-guides.index') }}"><span aria-hidden="true">✎</span>AI Study Guides</a>
+                <a class="side-link {{ request()->routeIs('quizzes.*') ? 'is-active' : '' }}" href="{{ route('quizzes.index') }}"><span aria-hidden="true">?</span>Quiz Arena</a>
                 <a class="side-link {{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
                 <a class="side-link {{ request()->route('section') === 'ai-tutor' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'ai-tutor') }}"><span aria-hidden="true">✧</span>AI Tutor</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
@@ -36,6 +38,7 @@
                     <nav aria-label="More navigation links">
                         <a href="{{ route('workspace.section', 'ai-tutor') }}">AI Tutor</a>
                         <a href="{{ route('study-guides.index') }}">AI Study Guides</a>
+                        <a href="{{ route('quizzes.index') }}">Quiz Arena</a>
                         <a href="{{ route('billing.entitlements') }}">Subscriptions</a>
                         <a href="{{ route('profile.edit') }}">Profile</a>
                         <a href="{{ route('home') }}">About ExamPilot</a>
@@ -51,8 +54,12 @@
         <a class="{{ request()->routeIs('practice.*', 'exams.*') ? 'is-active' : '' }}" href="{{ route('practice.index') }}"><span aria-hidden="true">▣</span>Practice</a>
         <a class="{{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">◷</span>Mock exams</a>
         <a class="{{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
-        <a class="{{ request()->routeIs('study-guides.*', 'ai-tutor.*', 'billing.*', 'profile.*') ? 'is-active' : '' }}" href="{{ route('study-guides.index') }}"><span aria-hidden="true">✎</span>Study guides</a>
+        <a class="{{ request()->routeIs('quizzes.*') ? 'is-active' : '' }}" href="{{ route('quizzes.index') }}"><span aria-hidden="true">?</span>Quizzes</a>
     </nav>
+    <aside class="quiz-notification-inbox" data-quiz-inbox data-invitations-url="{{ route('quizzes.invitations') }}" data-presence-url="{{ route('quizzes.presence') }}" data-response-url="{{ url('/quizzes/__QUIZ__/respond') }}" aria-live="polite" aria-label="Quiz challenge invitations" hidden>
+        <div class="quiz-inbox-heading"><strong>Quiz challenges</strong><button type="button" data-enable-quiz-notifications>Enable desktop alerts</button></div>
+        <div data-quiz-invitations></div>
+    </aside>
     @include('components.feedback-popup')
 </body>
 </html>

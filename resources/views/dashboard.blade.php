@@ -26,6 +26,7 @@
             <a class="quick-card" href="{{ route('workspace.section', 'mock-exams') }}"><span class="quick-icon orange">◷</span><strong>Mock exams</strong><span>Take a timed paper for your subject.</span><b>Start an exam </b></a>
             <a class="quick-card" href="{{ route('workspace.section', 'ai-tutor') }}"><span class="quick-icon purple">✧</span><strong>AI tutor</strong><span>Guided explanations are coming soon.</span><b>View details </b></a>
             <a class="quick-card" href="{{ route('study-guides.index') }}"><span class="quick-icon green">▧</span><strong>AI Study Guides</strong><span>Get revision summaries and focus areas for your subjects.</span><b>Create a guide </b></a>
+            <a class="quick-card" href="{{ route('quizzes.index') }}"><span class="quick-icon orange">?</span><strong>Quiz Arena</strong><span>Take a free quiz or challenge other students.</span><b>Start a quiz </b></a>
         </div>
     </section>
 

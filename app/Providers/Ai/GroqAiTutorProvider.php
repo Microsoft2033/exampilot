@@ -45,7 +45,7 @@ final class GroqAiTutorProvider implements AiTutorProvider
             throw new AiTutorProviderException('An AI request must contain a user message.', 'invalid_request');
         }
 
-        $maxOutputTokens = (int) config('ai.max_output_tokens', 1200);
+        $maxOutputTokens = (int) config('ai.task_max_output_tokens.'.$input->task, config('ai.max_output_tokens', 1200));
         try {
             $response = Http::acceptJson()
                 ->asJson()

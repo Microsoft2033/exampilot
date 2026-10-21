@@ -27,7 +27,7 @@ final class AiRequestService
         if (blank($idempotencyKey) || strlen($idempotencyKey) > 100) {
             throw ValidationException::withMessages(['idempotency_key' => 'A valid AI request idempotency key is required.']);
         }
-        if ($creditsToReserve < 1 || $creditsToReserve > 100_000) {
+        if ($creditsToReserve < 0 || $creditsToReserve > 100_000 || ($creditsToReserve === 0 && ! in_array($task, config('ai.free_student_tasks', []), true))) {
             throw ValidationException::withMessages(['credits' => 'The AI request credit reservation is outside the allowed range.']);
         }
 

@@ -7,6 +7,7 @@ use App\Services\Billing\PaymentService;
 use App\Models\QuestionOcrTask;
 use App\Models\AiRequestPayload;
 use App\Services\Ai\TopicTutorService;
+use App\Services\Quizzes\StudentQuizExpirationService;
 use Illuminate\Support\Facades\Storage;
 
 Artisan::command('about:exampilot', function () {
@@ -62,3 +63,12 @@ Artisan::command('ai:requests:prune', function (TopicTutorService $tutor): int {
 })->purpose('Release credits and remove encrypted payloads from expired AI tutor jobs');
 
 Schedule::command('ai:requests:prune')->everyTenMinutes()->withoutOverlapping();
+
+Artisan::command('quizzes:expire', function (StudentQuizExpirationService $quizzes): int {
+    $count = $quizzes->expireDue();
+    $this->info("Automatically scored {$count} expired quiz(zes).");
+
+    return 0;
+})->purpose('Close timed quizzes and score saved answers when time runs out');
+
+Schedule::command('quizzes:expire')->everyMinute()->withoutOverlapping();

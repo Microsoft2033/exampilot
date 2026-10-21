@@ -48,6 +48,111 @@ document.querySelectorAll('[data-ai-feedback-form]').forEach((form) => {
     });
 });
 
+const quizInbox = document.querySelector('[data-quiz-inbox]');
+if (quizInbox) {
+    const invitationList = quizInbox.querySelector('[data-quiz-invitations]');
+    const permissionButton = document.querySelector('[data-enable-quiz-notifications]');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    let seenNotifications = new Set();
+    try { seenNotifications = new Set(JSON.parse(window.sessionStorage.getItem('seenQuizNotifications') || '[]')); } catch (_) { /* Ignore invalid local session data. */ }
+    const responseUrl = (id) => quizInbox.dataset.responseUrl.replace('__QUIZ__', encodeURIComponent(id));
+
+    const answerInvitation = async (invitation, response, card) => {
+        const form = new FormData();
+        form.set('response', response);
+        const result = await fetch(responseUrl(invitation.quiz), {
+            method: 'POST', body: form,
+            headers: { 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+        });
+        if (!result.ok) {
+            card.querySelector('.quiz-invitation-actions').textContent = 'This challenge is no longer available.';
+            return;
+        }
+        if (response === 'join') window.location.href = `/quizzes/${encodeURIComponent(invitation.quiz)}`;
+        else card.remove();
+    };
+
+    const renderInvitations = (invitations) => {
+        const activeIds = new Set(invitations.map((item) => item.quiz));
+        invitationList.querySelectorAll('[data-quiz-invitation]').forEach((card) => {
+            if (!activeIds.has(card.dataset.quizInvitation)) card.remove();
+        });
+        invitations.forEach((invitation) => {
+            let card = invitationList.querySelector(`[data-quiz-invitation="${CSS.escape(invitation.quiz)}"]`);
+            if (!card) {
+                card = document.createElement('article');
+                card.className = 'quiz-invitation-card';
+                card.dataset.quizInvitation = invitation.quiz;
+                const title = document.createElement('strong');
+                title.textContent = `${invitation.host} invited you to a quiz`;
+                const description = document.createElement('p');
+                description.textContent = `${invitation.topic} · ${invitation.count} questions`;
+                const actions = document.createElement('div');
+                actions.className = 'quiz-invitation-actions';
+                [['join', 'Join quiz'], ['reject', 'Reject']].forEach(([value, label]) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = label;
+                    button.className = value === 'join' ? 'primary-button' : 'admin-outline-button';
+                    button.addEventListener('click', () => answerInvitation(invitation, value, card));
+                    actions.append(button);
+                });
+                card.append(title, description, actions);
+                invitationList.prepend(card);
+            }
+
+            if ('Notification' in window && Notification.permission === 'granted' && !seenNotifications.has(invitation.quiz)) {
+                seenNotifications.add(invitation.quiz);
+                try { window.sessionStorage.setItem('seenQuizNotifications', JSON.stringify([...seenNotifications])); } catch (_) { /* Notifications still work without session storage. */ }
+                try {
+                    const notice = new Notification('New ExamPilot quiz challenge', {
+                        body: `${invitation.host} invited you to: ${invitation.topic}`,
+                        tag: `quiz-${invitation.quiz}`,
+                    });
+                    notice.onclick = () => { window.focus(); window.location.href = `/quizzes/${encodeURIComponent(invitation.quiz)}`; };
+                } catch (_) { /* The in-app invitation remains available. */ }
+            }
+        });
+        quizInbox.hidden = invitations.length === 0;
+    };
+
+    const pollInvitations = async () => {
+        try {
+            const response = await fetch(quizInbox.dataset.invitationsUrl, { headers: { Accept: 'application/json' } });
+            if (!response.ok) return;
+            const payload = await response.json();
+            renderInvitations(payload.invitations || []);
+        } catch (_) { /* Try again at the next polling interval. */ }
+    };
+
+    const sendPresence = async () => {
+        try {
+            await fetch(quizInbox.dataset.presenceUrl, {
+                method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+        } catch (_) { /* Presence expires naturally if the student goes offline. */ }
+    };
+
+    if (permissionButton) {
+        permissionButton.addEventListener('click', async () => {
+            if (!('Notification' in window)) {
+                permissionButton.textContent = 'Desktop alerts are not supported';
+                return;
+            }
+            const permission = await Notification.requestPermission();
+            permissionButton.textContent = permission === 'granted' ? 'Desktop alerts enabled' : 'Allow alerts in browser settings';
+            pollInvitations();
+        });
+        if (!('Notification' in window)) permissionButton.hidden = true;
+        else if (Notification.permission === 'granted') permissionButton.textContent = 'Desktop alerts enabled';
+    }
+
+    sendPresence();
+    pollInvitations();
+    window.setInterval(sendPresence, 45000);
+    window.setInterval(pollInvitations, 20000);
+}
+
 document.querySelectorAll('[data-ai-voice-controls]').forEach((controls) => {
     const player = window.speechSynthesis;
     const supported = Boolean(player && window.SpeechSynthesisUtterance);

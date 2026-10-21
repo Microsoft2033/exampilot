@@ -27,6 +27,7 @@ use App\Http\Controllers\PracticeController;
 use App\Http\Controllers\QuestionReportController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StudentWorkspaceController;
+use App\Http\Controllers\StudentQuizController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
 use App\Support\AccountActivity;
@@ -53,12 +54,6 @@ Route::middleware('guest')->group(function (): void {
 
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->middleware('throttle:login')->name('admin.login');
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('admin.login.store');
-Route::get('/admin/mfa/setup', [AdminAuthController::class, 'showMfaSetup'])->name('admin.mfa.setup');
-Route::post('/admin/mfa/setup', [AdminAuthController::class, 'enableMfa'])->middleware('throttle:admin-mfa')->name('admin.mfa.enable');
-Route::get('/admin/mfa/challenge', [AdminAuthController::class, 'showMfaChallenge'])->name('admin.mfa.challenge');
-Route::post('/admin/mfa/challenge', [AdminAuthController::class, 'verifyMfaChallenge'])->middleware('throttle:admin-mfa')->name('admin.mfa.verify');
-Route::post('/admin/mfa/cancel', [AdminAuthController::class, 'cancelMfa'])->name('admin.mfa.cancel');
-
 Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verify', [AuthController::class, 'verificationNotice'])->name('verification.notice');
@@ -69,6 +64,15 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
 
     Route::middleware(['verified', 'can:student.access'])->group(function (): void {
         Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
+        Route::get('/quizzes', [StudentQuizController::class, 'index'])->name('quizzes.index');
+        Route::post('/quizzes', [StudentQuizController::class, 'store'])->middleware('throttle:ai-tutor')->name('quizzes.store');
+        Route::get('/quizzes/invitations', [StudentQuizController::class, 'invitations'])->name('quizzes.invitations');
+        Route::post('/quizzes/presence', [StudentQuizController::class, 'presence'])->middleware('throttle:120,1')->name('quizzes.presence');
+        Route::post('/quizzes/{quiz}/respond', [StudentQuizController::class, 'respond'])->middleware('throttle:quiz-actions')->name('quizzes.respond');
+        Route::post('/quizzes/{quiz}/start', [StudentQuizController::class, 'start'])->middleware('throttle:quiz-actions')->name('quizzes.start');
+        Route::post('/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit'])->middleware('throttle:quiz-actions')->name('quizzes.submit');
+        Route::post('/quizzes/{quiz}/end', [StudentQuizController::class, 'end'])->middleware('throttle:quiz-actions')->name('quizzes.end');
+        Route::get('/quizzes/{quiz}', [StudentQuizController::class, 'show'])->name('quizzes.show');
         Route::get('/study-planner', [CourseStudyPlannerController::class, 'index'])->name('study-planner.index');
         Route::post('/study-planner', [CourseStudyPlannerController::class, 'recommend'])->middleware('throttle:ai-tutor')->name('study-planner.recommend');
         Route::get('/study-guides', [StudyGuideController::class, 'index'])->name('study-guides.index');
@@ -119,7 +123,6 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
 
 Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::class, EnsureActiveAccount::class, 'can:admin.access'])->prefix('admin')->group(function (): void {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
-        Route::get('/mfa/recovery-codes', [AdminAuthController::class, 'showRecoveryCodes'])->name('admin.mfa.recovery-codes');
         Route::get('/dashboard', AdminDashboardController::class)->name('admin.dashboard');
         Route::prefix('alerts')->name('admin.alerts.')->middleware('can:platform.alerts.view')->group(function (): void {
             Route::get('/', AlertsController::class)->name('index');

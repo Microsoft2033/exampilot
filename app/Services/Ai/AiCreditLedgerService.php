@@ -82,7 +82,7 @@ final class AiCreditLedgerService
 
     public function reserve(AiRequest $request, int $credits): AiRequest
     {
-        if ($credits < 1 || $credits > 100_000) {
+        if ($credits < 0 || $credits > 100_000) {
             throw ValidationException::withMessages(['credits' => 'The request reservation is outside the allowed range.']);
         }
 
@@ -97,6 +97,11 @@ final class AiCreditLedgerService
             }
             if ($lockedRequest->status !== 'queued') {
                 throw ValidationException::withMessages(['request' => 'This AI request cannot reserve credits in its current state.']);
+            }
+
+            if ($credits === 0) {
+                $lockedRequest->forceFill(['status' => 'running', 'credits_reserved' => 0, 'started_at' => now()])->save();
+                return $lockedRequest->fresh();
             }
 
             $account = $this->lockedAccount((int) $lockedRequest->user_id);

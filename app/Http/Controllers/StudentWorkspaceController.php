@@ -63,10 +63,10 @@ class StudentWorkspaceController
                 ->join('exam_subjects', 'exam_subjects.id', '=', 'questions.exam_subject_id')
                 ->join('subjects', 'subjects.id', '=', 'exam_subjects.subject_id')
                 ->join('exams', 'exams.id', '=', 'exam_subjects.exam_id')
-                ->join('examination_bodies', 'examination_bodies.id', '=', 'exams.exam_body_id')
+                ->join('exam_bodies', 'exam_bodies.id', '=', 'exams.exam_body_id')
                 ->where('sessions.user_id', $userId)->where('sessions.status', 'submitted')
-                ->groupBy('exam_subjects.id', 'subjects.name', 'exams.code', 'examination_bodies.code')
-                ->select('exam_subjects.id', 'subjects.name as subject_name', 'exams.code as exam_code', 'examination_bodies.code as body_code')
+                ->groupBy('exam_subjects.id', 'subjects.name', 'exams.code', 'exam_bodies.code')
+                ->select('exam_subjects.id', 'subjects.name as subject_name', 'exams.code as exam_code', 'exam_bodies.code as body_code')
                 ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN responses.is_correct = 1 THEN 1 ELSE 0 END) as correct_count')
                 ->orderBy('subjects.name')->get();
 

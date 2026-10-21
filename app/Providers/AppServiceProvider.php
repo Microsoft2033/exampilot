@@ -52,15 +52,6 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        RateLimiter::for('admin-mfa', function (Request $request): array {
-            $userId = $request->session()->get('admin_mfa_pending_user_id');
-
-            return [
-                Limit::perMinute(5)->by((string) ($userId ?? 'unknown').'|'.$request->ip()),
-                Limit::perMinute(15)->by((string) $request->ip()),
-            ];
-        });
-
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));
         RateLimiter::for('password-reset', function (Request $request): array {
             $email = $request->input('email');
@@ -74,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('practice-start', fn (Request $request) => Limit::perMinute(6)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('practice-submit', fn (Request $request) => Limit::perMinute(12)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('ai-tutor', fn (Request $request) => Limit::perMinute(3)->by((string) ($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('quiz-actions', fn (Request $request) => Limit::perMinute(60)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('conversation-delete', fn (Request $request) => Limit::perMinute(20)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('question-report', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));
         RateLimiter::for('billing-checkout', fn (Request $request) => Limit::perMinute(5)->by((string) ($request->user()?->id ?? $request->ip())));

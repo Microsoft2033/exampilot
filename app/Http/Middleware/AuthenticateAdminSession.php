@@ -19,17 +19,6 @@ final class AuthenticateAdminSession
             return $next($request);
         }
 
-        if ($guard->viaRemember()) {
-            $request->session()->put([
-                'admin_mfa_pending_user_id' => $user->id,
-                'admin_mfa_pending_at' => now()->timestamp,
-            ]);
-            $guard->logoutCurrentDevice();
-            $request->session()->regenerate();
-
-            return redirect()->route($user->hasAdminMfaEnabled() ? 'admin.mfa.challenge' : 'admin.mfa.setup');
-        }
-
         $sessionKey = 'password_hash_admin';
         $passwordHash = $guard->hashPasswordForCookie($user->getAuthPassword());
 
