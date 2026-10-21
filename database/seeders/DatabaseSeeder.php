@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call(ContentPermissionsSeeder::class);
         $this->call(JambUtmeCatalogSeeder::class);
         $this->call(AdditionalExamCatalogSeeder::class);
+        $this->call(ExamSubjectCatalogueSeeder::class);
         $this->call(ExamPilotOriginalQuestionsSeeder::class);
     }
 }
