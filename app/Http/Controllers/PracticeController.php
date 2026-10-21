@@ -19,7 +19,7 @@ class PracticeController
             'exam_subject_id' => ['required', 'integer', 'exists:exam_subjects,id'],
             'exam_year_id' => ['nullable', 'integer', 'exists:exam_years,id'],
             'topic_id' => ['nullable', 'integer', 'exists:topics,id'],
-            'question_type' => ['nullable', 'in:single_choice'],
+            'question_type' => ['nullable', 'in:single_choice,theory'],
             'q' => ['nullable', 'string', 'max:120'],
             'question_count' => ['required', 'integer', 'in:5,10,20,40'],
         ]);
@@ -40,6 +40,7 @@ class PracticeController
             ->with(['examSubject.exam.examBody', 'examSubject.subject'])
             ->withCount('questions')
             ->withCount(['questions as correct_count' => fn ($query) => $query->whereHas('response', fn ($response) => $response->where('is_correct', true))])
+            ->withCount(['questions as graded_count' => fn ($query) => $query->whereHas('response', fn ($response) => $response->whereNotNull('is_correct'))])
             ->latest()->paginate(15);
 
         return view('practice.history', compact('sessions'));
@@ -81,7 +82,7 @@ class PracticeController
     public function submit(Request $request, PracticeSession $session, PracticeSessionService $practice): RedirectResponse
     {
         abort_unless((int) $session->user_id === (int) $request->user()->id, 404);
-        $data = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'string', 'max:12']]);
+        $data = $request->validate(['answers' => ['nullable', 'array'], 'answers.*' => ['nullable', 'string', 'max:20000']]);
         $practice->submit($session, $data['answers'] ?? []);
 
         return redirect()->route('practice.sessions.show', $session)->with('success', 'Your practice is complete. Review your answers and score below.');

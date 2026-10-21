@@ -28,6 +28,13 @@
                             <p>{{ $subject->description }}</p>
                             @php($practiceExamType = match (strtolower($examBody->code)) { 'jamb', 'utme' => 'jamb', 'waec', 'wassce' => 'waec', 'neco' => 'neco', default => null })
                             <a class="subject-status" href="{{ route('practice.index', array_filter(['exam_type' => $practiceExamType, 'subject' => $subject->name])) }}">Browse available practice</a>
+                            <form method="POST" action="{{ route('practice.sessions.start') }}" class="catalogue-practice-form">
+                                @csrf
+                                <input type="hidden" name="exam_subject_id" value="{{ $examSubject->id }}">
+                                <label>Question type<select name="question_type"><option value="single_choice">Objective</option><option value="theory">Theory</option></select></label>
+                                <label>Questions<select name="question_count">@foreach([5, 10, 20, 40] as $count)<option value="{{ $count }}">{{ $count }}</option>@endforeach</select></label>
+                                <button class="admin-outline-button" type="submit">Start ExamPilot practice</button>
+                            </form>
                         </article>
                     @endforeach
                 </div>

@@ -6,8 +6,11 @@
     <div class="page-heading admin-heading"><div><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
 
     @if($session->status === 'submitted')
-        @php($correctCount = $session->questions->filter(fn ($item) => $item->response?->is_correct)->count())
-        <div class="practice-score panel"><span>Score</span><strong>{{ $correctCount }} / {{ $session->questions->count() }}</strong><span>{{ $session->questions->count() ? round($correctCount / $session->questions->count() * 100) : 0 }}% correct</span></div>
+        @php($gradedItems = $session->questions->filter(fn ($item) => $item->response?->is_correct !== null))
+        @php($correctCount = $gradedItems->filter(fn ($item) => $item->response->is_correct)->count())
+        @php($pendingTheoryCount = $session->questions->filter(fn ($item) => $item->question->question_type === 'theory' && filled($item->response?->response_payload['text'] ?? null))->count())
+        @if($gradedItems->isNotEmpty())<div class="practice-score panel"><span>Objective score</span><strong>{{ $correctCount }} / {{ $gradedItems->count() }}</strong><span>{{ round($correctCount / $gradedItems->count() * 100) }}% correct</span></div>@endif
+        @if($pendingTheoryCount > 0)<div class="practice-rights-note">{{ $pendingTheoryCount }} theory response(s) need manual grading and are excluded from this score.</div>@endif
         @if(!$canReviewAnswers)<p class="practice-rights-note">Question review is unavailable because content rights have changed. Your recorded score remains available.</p>@endif
     @endif
     @if($session->status === 'abandoned')<p class="practice-rights-note">This set is no longer active. The questions or their usage rights changed while it was open.</p>@endif
@@ -22,6 +25,15 @@
                 <div class="practice-question-heading"><span>Question {{ $item->position }}</span>@if($item->marks_available)<span>{{ $item->marks_available }} marks</span>@endif</div>
                 @if($item->version->source?->source_type === 'original')<span class="question-origin-badge">ExamPilot Original Practice · Reviewed</span>@endif
                 <div class="admin-question-stem">{{ $item->version->stem }}</div>
+                @if($item->question->question_type === 'theory')
+                    <label class="practice-theory-answer" for="answer-{{ $item->id }}">Your answer</label>
+                    <textarea id="answer-{{ $item->id }}" name="answers[{{ $item->id }}]" rows="7" maxlength="20000" placeholder="Write your answer here" @disabled($session->status !== 'in_progress')>{{ old('answers.'.$item->id, $item->response?->response_payload['text'] ?? '') }}</textarea>
+                    @if($session->status === 'submitted' && $canReviewAnswers)
+                        @php($theoryKey = $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified' && ($key->source ?? $item->version->source)?->allows('answer_key')))
+                        @if($theoryKey)<div class="practice-explanation"><strong>Sample answer</strong><div>{{ $theoryKey->answer_payload['sample_answer'] ?? '' }}</div>@if($theoryKey->marking_notes)<strong>Marking guidance</strong><div>{{ $theoryKey->marking_notes }}</div>@endif</div>@endif
+                        <p class="practice-rights-note">Your written response has not been graded.</p>
+                    @endif
+                @else
                 <div class="practice-options">
                     @foreach($item->version->options as $option)
                         @php($selected = $item->response?->response_payload['option'] ?? null)
@@ -33,6 +45,7 @@
                         </label>
                     @endforeach
                 </div>
+                @endif
                 @if($session->status === 'submitted' && $approvedExplanation)
                     <div class="practice-explanation"><strong>Reviewed explanation</strong><div>{{ $approvedExplanation->body }}</div></div>
                 @endif

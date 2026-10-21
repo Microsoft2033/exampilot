@@ -31,11 +31,10 @@ final class PracticeSessionService
     {
         return Question::query()
             ->where('status', 'published')
-            ->where('question_type', 'single_choice')
             ->where('exam_subject_id', $examSubjectId)
+            ->where('question_type', $questionType ?? 'single_choice')
             ->when($examYearId, fn ($query) => $query->where('exam_year_id', $examYearId))
             ->when($topicId, fn ($query) => $query->whereHas('topics', fn ($topics) => $topics->whereKey($topicId)->where('status', 'active')))
-            ->when($questionType, fn ($query) => $query->where('question_type', $questionType))
             ->when(filled($search), fn ($query) => $query->whereHas('currentVersion', fn ($version) => $version
                 ->where('stem', 'like', '%'.$search.'%')
                 ->orWhereHas('options', fn ($options) => $options->where('option_text', 'like', '%'.$search.'%'))))
@@ -111,15 +110,32 @@ final class PracticeSessionService
                 }
 
                 $submitted = $answers[(string) $item->id] ?? $answers[$item->id] ?? null;
-                $optionKeys = $item->version->options->pluck('option_key')->all();
-                if ($submitted !== null && ! in_array($submitted, $optionKeys, true)) {
-                    throw ValidationException::withMessages(['answers' => 'One or more selected options do not belong to this question.']);
-                }
-
                 $answerKey = $item->version->answerKeys->first(fn ($key) => $key->verification_status === 'verified'
                     && ($key->source ?? $item->version->source)?->allows('answer_key'));
                 if ($answerKey === null) {
                     throw ValidationException::withMessages(['session' => 'A verified answer key is no longer available for this question. Please start a new set.']);
+                }
+
+                if ($question->question_type === 'theory') {
+                    if ($submitted !== null && (! is_string($submitted) || mb_strlen($submitted) > 20000)) {
+                        throw ValidationException::withMessages(['answers' => 'Theory responses must be no longer than 20,000 characters.']);
+                    }
+                    PracticeResponse::query()->updateOrCreate(
+                        ['practice_session_question_id' => $item->id],
+                        [
+                            'response_payload' => filled($submitted) ? ['text' => trim($submitted)] : null,
+                            'is_correct' => null,
+                            'marks_awarded' => null,
+                            'answered_at' => filled($submitted) ? now() : null,
+                            'evaluated_at' => null,
+                        ],
+                    );
+                    continue;
+                }
+
+                $optionKeys = $item->version->options->pluck('option_key')->all();
+                if ($submitted !== null && ! in_array($submitted, $optionKeys, true)) {
+                    throw ValidationException::withMessages(['answers' => 'One or more selected options do not belong to this question.']);
                 }
 
                 $correctOption = $answerKey->answer_payload['option'] ?? null;
