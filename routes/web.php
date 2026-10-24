@@ -10,6 +10,7 @@ use App\Http\Controllers\CourseStudyPlannerController;
 use App\Http\Controllers\StudyGuideController;
 use App\Http\Controllers\Admin\ContentSourceController;
 use App\Http\Controllers\Admin\BillingCatalogController;
+use App\Http\Controllers\Admin\PlanGrantController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
 use App\Http\Controllers\Admin\QuestionReportController as AdminQuestionReportController;
 use App\Http\Controllers\Admin\QuestionQualityController;
@@ -136,6 +137,8 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
 
         Route::prefix('billing')->name('admin.billing.')->middleware('can:billing.catalog.manage')->group(function (): void {
             Route::get('/catalog', [BillingCatalogController::class, 'index'])->name('catalog');
+            Route::get('/grants', [PlanGrantController::class, 'index'])->name('grants');
+            Route::post('/grants', [PlanGrantController::class, 'store'])->middleware('throttle:10,1')->name('grants.store');
             Route::post('/products', [BillingCatalogController::class, 'store'])->name('products.store');
             Route::put('/products/{product}', [BillingCatalogController::class, 'update'])->name('products.update');
             Route::post('/products/{product}/entitlements', [BillingCatalogController::class, 'storeEntitlement'])->name('products.entitlements.store');
