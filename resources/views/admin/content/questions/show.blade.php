@@ -65,7 +65,16 @@
                 <div class="panel-heading"><div><h2>Retire this question</h2><p>It will be removed from new practice sets. Existing sessions keep their version history.</p></div></div>
                 <form method="POST" action="{{ route('admin.content.questions.retire', $question) }}" class="admin-inline-form">
                     @csrf
-                    <div class="admin-field admin-field-wide"><label for="retirement_reason">Reason for retirement</label><textarea id="retirement_reason" name="reason" rows="3" maxlength="2000" required>{{ old('reason') }}</textarea>@error('retirement')<small class="field-error">{{ $message }}</small>@enderror@error('reason')<small class="field-error">{{ $message }}</small>@enderror</div>
+                    <div class="admin-field admin-field-wide">
+                        <label for="retirement_reason">Reason for retirement</label>
+                        <textarea id="retirement_reason" name="reason" rows="3" maxlength="2000" required>{{ old('reason') }}</textarea>
+                        @error('retirement')
+                            <small class="field-error">{{ $message }}</small>
+                        @enderror
+                        @error('reason')
+                            <small class="field-error">{{ $message }}</small>
+                        @enderror
+                    </div>
                     <button class="admin-outline-button" type="submit">Retire question</button>
                 </form>
             </section>

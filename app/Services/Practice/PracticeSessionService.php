@@ -29,9 +29,15 @@ final class PracticeSessionService
 
     public function availableQuestions(int $examSubjectId, ?int $examYearId = null, ?int $topicId = null, ?string $questionType = null, ?string $search = null)
     {
+        return $this->availableQuestionsInExamSubjects([$examSubjectId], $examYearId, $topicId, $questionType, $search);
+    }
+
+    /** @param list<int> $examSubjectIds */
+    public function availableQuestionsInExamSubjects(array $examSubjectIds, ?int $examYearId = null, ?int $topicId = null, ?string $questionType = null, ?string $search = null)
+    {
         return Question::query()
             ->where('status', 'published')
-            ->where('exam_subject_id', $examSubjectId)
+            ->whereIn('exam_subject_id', $examSubjectIds)
             ->where('question_type', $questionType ?? 'single_choice')
             ->when(($questionType ?? 'single_choice') === 'theory', fn ($query) => $query->whereHas('examSubject.exam.examBody', fn ($body) => $body->where('code', '!=', 'JAMB')))
             ->when($examYearId, fn ($query) => $query->where('exam_year_id', $examYearId))

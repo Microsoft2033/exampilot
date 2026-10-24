@@ -25,7 +25,7 @@ class PracticeController
             'topic_id' => ['nullable', 'integer', 'exists:topics,id'],
             'question_type' => ['nullable', 'in:single_choice,theory'],
             'q' => ['nullable', 'string', 'max:120'],
-            'question_count' => ['required', 'integer', 'in:5,10,20,40'],
+            'question_count' => ['required', 'integer', 'min:1', 'max:40'],
         ]);
         $examSubject = ExamSubject::query()->whereKey($data['exam_subject_id'])
             ->where('status', 'active')->whereHas('subject', fn ($query) => $query->where('status', 'active'))

@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 final class QuestionBankInventory extends Command
 {
-    protected $signature = 'questions:inventory {--target=1000 : Published objective questions required for every active exam-subject pair}';
+    protected $signature = 'questions:inventory {--target=1001 : Published objective questions required for every active exam-subject pair}';
 
     protected $description = 'Show published objective and theory question counts for every active exam-subject pair';
 

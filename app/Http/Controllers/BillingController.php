@@ -21,7 +21,9 @@ class BillingController
             ->where('currency', 'NGN')->where('effective_from', '<=', now())
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhere('effective_until', '>', now()))])->orderBy('name')->get()
             ->filter(fn ($product) => $product->prices->isNotEmpty() && $product->entitlements->isNotEmpty());
-        $checkoutKeys = $products->flatMap(fn ($product) => $product->prices->mapWithKeys(fn ($price) => [$price->id => (string) Str::uuid()]));
+        $checkoutKeys = $products
+            ->flatMap(fn ($product) => $product->prices)
+            ->mapWithKeys(fn ($price) => [$price->id => (string) Str::uuid()]);
         $payments = Payment::query()->where('user_id', $request->user()->id)
             ->with(['order.items'])->latest('id')->paginate(10);
 

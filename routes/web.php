@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\PracticeController;
+use App\Http\Controllers\QuestionBankSearchController;
 use App\Http\Controllers\QuestionReportController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StudentWorkspaceController;
@@ -97,7 +98,7 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             ->name('workspace.section');
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
-        Route::get('/practice', ExternalQuestionSearchController::class)->middleware('throttle:30,1')->name('practice.index');
+        Route::get('/practice', QuestionBankSearchController::class)->middleware('throttle:30,1')->name('practice.index');
         Route::post('/practice/attempts', [ExternalQuestionPracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.attempts.start');
         Route::get('/practice/attempts/{attempt}', [ExternalQuestionPracticeController::class, 'show'])->name('practice.attempts.show');
         Route::post('/practice/attempts/{attempt}/submit', [ExternalQuestionPracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.attempts.submit');
