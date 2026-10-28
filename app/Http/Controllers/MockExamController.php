@@ -23,8 +23,10 @@ final class MockExamController
             && filled($definition['api_key'] ?? null))->count();
 
         $canStartMockExam = $entitlements->allows($request->user(), 'mock_exams');
+        $blueprints = \App\Models\MockExamBlueprint::query()->with('sections.examSubject.subject')
+            ->where('status', 'published')->orderBy('name')->limit(20)->get();
 
-        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam'));
+        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam', 'blueprints'));
     }
 
     public function start(Request $request, PastQuestionProviderRegistry $providers, EntitlementService $entitlements): RedirectResponse

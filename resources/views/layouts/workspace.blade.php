@@ -22,6 +22,7 @@
                 <a class="side-link {{ request()->routeIs('study-guides.*') ? 'is-active' : '' }}" href="{{ route('study-guides.index') }}"><span aria-hidden="true">✎</span>Study Guides</a>
                 <a class="side-link {{ request()->routeIs('quizzes.*') ? 'is-active' : '' }}" href="{{ route('quizzes.index') }}"><span aria-hidden="true">?</span>Quiz</a>
                 <a class="side-link {{ request()->routeIs('mock-exams.*') ? 'is-active' : '' }}" href="{{ route('mock-exams.index') }}"><span aria-hidden="true">▤</span>Mock Exams</a>
+                <a class="side-link {{ request()->routeIs('local-mock-exams.*') ? 'is-active' : '' }}" href="{{ route('local-mock-exams.history') }}"><span aria-hidden="true">🗎</span>Saved Papers</a>
                 <a class="side-link {{ request()->route('section') === 'ai-tutor' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'ai-tutor') }}"><span aria-hidden="true">✧</span>AI Tutor</a>
                 <a class="side-link {{ request()->route('section') === 'progress' ? 'is-active' : '' }}" href="{{ route('workspace.section', 'progress') }}">Progress</a>
                 <a class="side-link {{ request()->routeIs('billing.*') ? 'is-active' : '' }}" href="{{ route('billing.entitlements') }}"><span aria-hidden="true">◇</span>Subscriptions</a>

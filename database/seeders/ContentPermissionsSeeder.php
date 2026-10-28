@@ -18,6 +18,7 @@ class ContentPermissionsSeeder extends Seeder
             'billing.catalog.manage' => 'Manage draft and published plans, prices, and feature access',
             'ai.usage.view' => 'View AI provider usage and token totals',
             'ai.credits.adjust' => 'Adjust learner AI credit balances with an audit reason',
+            'mock.blueprints.manage' => 'Create and publish mock exam blueprints',
             'audit.logs.view' => 'View and export security audit records',
             'platform.alerts.view' => 'View platform operational alerts',
         ])->mapWithKeys(fn (string $label, string $key): array => [

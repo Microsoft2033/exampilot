@@ -9,11 +9,11 @@ use Illuminate\Support\Str;
 
 class ExamAttempt extends Model
 {
-    protected $fillable = ['user_id', 'exam_subject_id', 'exam_year_id', 'mode', 'duration_seconds', 'status', 'started_at', 'deadline_at', 'submitted_at', 'score', 'max_score', 'percentage', 'result_summary'];
+    protected $fillable = ['user_id', 'exam_subject_id', 'exam_year_id', 'mode', 'duration_seconds', 'status', 'started_at', 'deadline_at', 'submitted_at', 'score', 'max_score', 'percentage', 'result_summary', 'integrity_signals'];
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'deadline_at' => 'datetime', 'submitted_at' => 'datetime', 'result_summary' => 'array', 'score' => 'decimal:2', 'max_score' => 'decimal:2', 'percentage' => 'decimal:2'];
+        return ['started_at' => 'datetime', 'deadline_at' => 'datetime', 'submitted_at' => 'datetime', 'result_summary' => 'array', 'integrity_signals' => 'array', 'score' => 'decimal:2', 'max_score' => 'decimal:2', 'percentage' => 'decimal:2'];
     }
 
     protected static function booted(): void

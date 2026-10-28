@@ -114,6 +114,11 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
         Route::get('/mock-exams/attempts/{attempt}', [MockExamController::class, 'show'])->name('mock-exams.attempts.show');
         Route::post('/mock-exams/attempts/{attempt}/questions/{question}/answer', [MockExamController::class, 'answer'])->whereNumber('question')->middleware('throttle:practice-submit')->name('mock-exams.attempts.answer');
         Route::post('/mock-exams/attempts/{attempt}/submit', [MockExamController::class, 'submit'])->middleware('throttle:practice-submit')->name('mock-exams.attempts.submit');
+        Route::get('/saved-papers', [\App\Http\Controllers\LocalMockExamController::class, 'history'])->name('local-mock-exams.history');
+        Route::post('/saved-papers/blueprints/{blueprint}/start', [\App\Http\Controllers\LocalMockExamController::class, 'startFromBlueprint'])->middleware('throttle:practice-start')->name('local-mock-exams.start');
+        Route::get('/saved-papers/{attempt}', [\App\Http\Controllers\LocalMockExamController::class, 'show'])->name('local-mock-exams.show');
+        Route::post('/saved-papers/{attempt}/questions/{question}/answer', [\App\Http\Controllers\LocalMockExamController::class, 'answer'])->whereNumber('question')->middleware('throttle:practice-submit')->name('local-mock-exams.answer');
+        Route::post('/saved-papers/{attempt}/submit', [\App\Http\Controllers\LocalMockExamController::class, 'submit'])->middleware('throttle:practice-submit')->name('local-mock-exams.submit');
         Route::get('/subscriptions', [BillingController::class, 'index'])->name('billing.entitlements');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:billing-checkout')->name('billing.checkout');
         Route::get('/billing/paystack/callback', [BillingController::class, 'callback'])->middleware('throttle:billing-checkout')->name('billing.paystack.callback');
@@ -145,6 +150,15 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
             Route::post('/products/{product}/prices', [BillingCatalogController::class, 'storePrice'])->name('products.prices.store');
             Route::post('/products/{product}/publish', [BillingCatalogController::class, 'publish'])->name('products.publish');
             Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
+        });
+
+        Route::prefix('mock-exams')->name('admin.mock-exams.')->middleware('can:mock.blueprints.manage')->group(function (): void {
+            Route::get('/', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'store'])->name('store');
+            Route::get('/{blueprint}', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'show'])->name('show');
+            Route::post('/{blueprint}/publish', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'publish'])->name('publish');
+            Route::post('/{blueprint}/pause', [\App\Http\Controllers\Admin\MockExamBlueprintController::class, 'pause'])->name('pause');
         });
 
         Route::get('/ai-usage/ocr', [AiUsageController::class, 'ocr'])

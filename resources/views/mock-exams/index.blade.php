@@ -28,5 +28,24 @@
             </form>
         @endif
     </section>
+    @if($canStartMockExam && $blueprints->isNotEmpty())
+    <section class="panel">
+        <div class="panel-heading"><div><h2>Saved papers</h2><p>Staff-designed papers from the reviewed question bank. Results are saved permanently.</p></div><div><a href="{{ route('local-mock-exams.history') }}">Past papers</a></div></div>
+        <div class="table-wrap"><table class="admin-table">
+            <thead><tr><th>Paper</th><th>Sections</th><th>Questions</th><th>Duration</th><th></th></tr></thead>
+            <tbody>
+            @foreach($blueprints as $blueprint)
+                <tr>
+                    <td><strong>{{ $blueprint->name }}</strong><br><small>{{ strtoupper($blueprint->exam_type) }}</small></td>
+                    <td>{{ $blueprint->sections->map(fn ($s) => $s->examSubject?->subject?->name)->filter()->join(', ') }}</td>
+                    <td>{{ $blueprint->sections->sum('question_count') }}</td>
+                    <td>{{ $blueprint->duration_minutes }} min</td>
+                    <td><form method="POST" action="{{ route('local-mock-exams.start', $blueprint) }}">@csrf<button class="primary-button" type="submit">Start</button></form></td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+    </section>
+    @endif
     <p class="practice-rights-note">Mock exam answers and results are temporary. They remain available for review for a limited time after submission.</p>
 @endsection

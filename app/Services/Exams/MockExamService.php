@@ -5,6 +5,7 @@ namespace App\Services\Exams;
 use App\Models\ExamAttempt;
 use App\Models\ExamAttemptQuestion;
 use App\Models\ExamSubject;
+use App\Models\MockExamBlueprintSection;
 use App\Models\User;
 use App\Services\Practice\PracticeSessionService;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,40 @@ final class MockExamService
                 ]);
             }
             return $attempt;
+        });
+    }
+
+    public function startFromBlueprintSection(User $user, MockExamBlueprintSection $section, int $minutes, ?ExamAttempt $attempt = null): ExamAttempt
+    {
+        return DB::transaction(function () use ($user, $section, $minutes, $attempt): ExamAttempt {
+            $selected = $this->questions->availableQuestions($section->exam_subject_id, $section->exam_year_id)
+                ->with('currentVersion')->inRandomOrder()->limit($section->question_count)->get();
+            if ($selected->count() < $section->question_count) {
+                throw ValidationException::withMessages(['blueprint' => 'There are not enough rights-cleared questions for one section of this paper.']);
+            }
+            if ($attempt === null) {
+                $started = now();
+                $attempt = ExamAttempt::query()->create([
+                    'user_id' => $user->id, 'exam_subject_id' => $section->exam_subject_id, 'exam_year_id' => $section->exam_year_id,
+                    'mode' => 'blueprint', 'duration_seconds' => $minutes * 60, 'status' => 'in_progress',
+                    'started_at' => $started, 'deadline_at' => $started->copy()->addMinutes($minutes),
+                    'result_summary' => ['blueprint_section_id' => $section->id],
+                ]);
+                $position = 0;
+            } else {
+                if ((int) $attempt->user_id !== (int) $user->id || $attempt->status !== 'in_progress') {
+                    throw ValidationException::withMessages(['blueprint' => 'This paper cannot be extended.']);
+                }
+                $position = (int) $attempt->questions()->max('position');
+            }
+            foreach ($selected as $question) {
+                $position++;
+                $attempt->questions()->create([
+                    'question_id' => $question->id, 'question_version_id' => $question->current_version_id,
+                    'position' => $position, 'marks_available' => $question->marks ?? 1,
+                ]);
+            }
+            return $attempt->fresh();
         });
     }
 
