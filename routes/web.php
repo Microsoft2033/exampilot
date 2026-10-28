@@ -145,6 +145,9 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
             Route::post('/products/{product}/prices', [BillingCatalogController::class, 'storePrice'])->name('products.prices.store');
             Route::post('/products/{product}/publish', [BillingCatalogController::class, 'publish'])->name('products.publish');
             Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
+            Route::post('/payments/{payment}/refund', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'store'])->middleware('throttle:10,1')->name('payments.refund');
+            Route::post('/payments/{payment}/dispute', [\App\Http\Controllers\Admin\PaymentRefundController::class, 'dispute'])->middleware('throttle:10,1')->name('payments.dispute');
+            Route::post('/entitlements/adjust', [\App\Http\Controllers\Admin\EntitlementAdjustmentController::class, 'store'])->middleware('throttle:10,1')->name('entitlements.adjust');
         });
 
         Route::get('/ai-usage/ocr', [AiUsageController::class, 'ocr'])
