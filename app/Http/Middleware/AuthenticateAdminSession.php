@@ -19,6 +19,15 @@ final class AuthenticateAdminSession
             return $next($request);
         }
 
+        $sessionVersion = $request->session()->get('admin_session_version');
+        if (! is_int($sessionVersion) || $sessionVersion !== (int) $user->admin_session_version) {
+            $guard->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw new AuthenticationException('Unauthenticated.', ['admin'], route('admin.login'));
+        }
+
         $sessionKey = 'password_hash_admin';
         $passwordHash = $guard->hashPasswordForCookie($user->getAuthPassword());
 

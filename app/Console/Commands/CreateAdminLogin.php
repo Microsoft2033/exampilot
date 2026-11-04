@@ -54,17 +54,17 @@ final class CreateAdminLogin extends Command
                     'name' => trim($name),
                     'password' => $password,
                     'status' => 'active',
-                    'email_verified_at' => now(),
                 ],
             );
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             $administrator = Role::query()->where('name', 'administrator')->firstOrFail();
             $user->roles()->syncWithoutDetaching([$administrator->id]);
         });
 
         $this->info("Administrator login is ready for {$email}.");
-        $this->line('Sign in at '.url('/login').'.');
-        $this->warn('Keep the password private and change it if it was shared through an insecure channel.');
+        $this->line('Sign in at '.url('/admin/login').'.');
+        $this->warn('First sign-in requires authenticator-based MFA setup. Keep the password private and change it if it was shared through an insecure channel.');
 
         return self::SUCCESS;
     }

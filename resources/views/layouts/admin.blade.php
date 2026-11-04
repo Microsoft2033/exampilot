@@ -23,7 +23,9 @@
                 @can('ai.usage.view')<a class="side-link {{ request()->routeIs('admin.ai-usage.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-usage.ocr') }}">AI usage</a>@endcan
                 @can('ai.credits.adjust')<a class="side-link {{ request()->routeIs('admin.ai-credits.*') ? 'is-active' : '' }}" href="{{ route('admin.ai-credits.index') }}">AI credit adjustments</a>@endcan
                 @can('audit.logs.view')<a class="side-link {{ request()->routeIs('admin.audit-logs.*') ? 'is-active' : '' }}" href="{{ route('admin.audit-logs.index') }}">Audit logs</a>@endcan
+                @can('staff.access')<a class="side-link {{ request()->routeIs('admin.staff.*') ? 'is-active' : '' }}" href="{{ route('admin.staff.index') }}">Staff access</a>@endcan
                 @can('platform.alerts.view')<a class="side-link {{ request()->routeIs('admin.alerts.*') ? 'is-active' : '' }}" href="{{ route('admin.alerts.index') }}">Platform alerts</a>@endcan
+                <a class="side-link {{ request()->routeIs('admin.security*') ? 'is-active' : '' }}" href="{{ route('admin.security') }}">Account security</a>
             </nav>
             <div class="sidebar-profile"><span class="profile-avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><span><strong>{{ auth()->user()->name }}</strong><small>Administrator</small></span></div>
         </aside>

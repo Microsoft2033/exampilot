@@ -11,6 +11,7 @@
 
     <section class="panel admin-panel admin-credit-adjustment">
         <div class="panel-heading"><div><h2>Adjust a learner balance</h2><p>Each adjustment adds an immutable ledger entry and an audit event.</p></div></div>
+        <p class="admin-bulk-note">Recording an adjustment requires a current authenticator code. If your sign-in was more than 10 minutes ago, you’ll be asked to verify and then return here.</p>
         <form class="admin-credit-form" method="POST" action="{{ route('admin.ai-credits.store') }}">
             @csrf
             <label for="credit-user-email">Learner email

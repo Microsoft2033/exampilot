@@ -33,6 +33,7 @@
             <input type="hidden" name="to" value="{{ $filters['to'] }}">
             <label for="audit-export-reason">Export reason</label>
             <input id="audit-export-reason" name="reason" required minlength="10" maxlength="500" value="{{ old('reason') }}" placeholder="Explain why this export is needed">
+            <p>Exporting requires a current authenticator code. If your sign-in was more than 10 minutes ago, you’ll be asked to verify and then return here.</p>
             <button class="admin-outline-button" type="submit">Export up to 1,000 rows</button>
             @error('reason')<span class="form-error">{{ $message }}</span>@enderror
         </form>

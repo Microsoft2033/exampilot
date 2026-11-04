@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
             $event->extendSocialite('apple', \SocialiteProviders\Apple\Provider::class);
         });
 
-        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review', 'billing.catalog.manage', 'ai.usage.view', 'ai.credits.adjust', 'audit.logs.view', 'platform.alerts.view'] as $ability) {
+        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review', 'billing.catalog.manage', 'ai.usage.view', 'ai.credits.adjust', 'audit.logs.view', 'platform.alerts.view', 'staff.access', 'staff.manage'] as $ability) {
             Gate::define($ability, fn (User $user): bool => $user->hasPermission($ability));
         }
         Gate::define('content.sources.access', fn (User $user): bool =>
@@ -51,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(20)->by((string) $request->ip()),
             ];
         });
+        RateLimiter::for('admin-mfa', fn (Request $request) => Limit::perMinutes(15, 5)
+            ->by((string) $request->session()->get('admin_mfa.pending_user_id', 'unknown').'|'.$request->ip()));
 
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));
         RateLimiter::for('password-reset', function (Request $request): array {

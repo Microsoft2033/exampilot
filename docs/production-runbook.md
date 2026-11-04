@@ -2,7 +2,7 @@
 
 This runbook describes the current Laravel application. It does not declare a production host, email provider, or content licence on the owner's behalf.
 
-Use [the staff access lifecycle procedure](admin-access-review.md) for administrator onboarding, offboarding, and periodic access reviews. The current application still lacks scoped staff role-management, privileged MFA, and complete immediate session revocation workflows.
+Use [the staff access lifecycle procedure](admin-access-review.md) for administrator onboarding, offboarding, and periodic access reviews. Administrator sign-in requires TOTP MFA. Scoped content-role changes are audited and invalidate existing administrator sessions. Full administrator provisioning and role changes remain a restricted CLI/maintenance operation.
 
 ## Release gates that still need owner or provider input
 
@@ -12,7 +12,11 @@ Use [the staff access lifecycle procedure](admin-access-review.md) for administr
 - Keep ALOC disabled until the production base URL, paid/commercial plan, applicable content rights, attribution obligations, and supported answer/scoring workflow are confirmed. The current adapter is server-side only; the student practice flow uses ExamPilot's reviewed local question bank.
 - Publish the privacy notice, terms, content takedown process, and retention/deletion periods before accepting real student data.
 - Provide an off-host encrypted backup destination and perform a restore rehearsal before launch.
-- Require MFA or an equivalent protected sign-in process for privileged production staff before enabling admin accounts.
+- Test first-time TOTP enrollment, authenticator sign-in, one-time recovery-code use, and recovery-code replacement in staging before enabling admin accounts.
+- Test that staff-role changes, AI credit adjustments, and audit/question exports redirect to step-up when MFA is older than 10 minutes, then return to the original form without executing the original action until it is submitted again.
+- Confirm production `APP_KEY` backup and continuity procedures; administrator MFA secrets and recovery-code hashes are encrypted with it.
+- Existing administrator sessions without the new session version are invalidated on their next request after this migration. Plan for administrators to sign in again and complete MFA enrollment.
+- Apply all pending migrations, not only the new admin-security migration: the remaining mock-exam blueprint migrations are part of the current application schema.
 - Enable the PHP sodium extension on the production CLI and web runtimes; Composer dependencies for Apple sign-in require it.
 
 ## CI and local verification
@@ -46,13 +50,14 @@ The database queue's `retry_after` must remain greater than the worker timeout. 
 1. Build the frontend in CI and deploy a reviewed source revision with its generated `public/build` assets.
 2. Set the web server document root to Laravel's `public` directory. Keep `.env`, application source where supported, and private uploads outside it; never deploy local `.env` contents. Apache deployments use `public/.htaccess` to route requests and deny dotfiles and common secret, log, dump, and backup files. For Nginx or another server, configure equivalent deny rules and the Laravel front-controller rewrite; `.htaccess` is ignored there.
 3. Configure `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, a unique `APP_KEY`, database, session, cache, mail, and log settings. Store provider secrets in the host's secret facility or protected environment configuration.
-4. Admin sign-in requires authenticator-based TOTP setup and verification; staff should store the one-time recovery codes securely. Keep the same `APP_KEY` across deployments because MFA secrets and recovery-code lists are encrypted at rest.
+4. Admin sign-in requires authenticator-based TOTP setup and verification; staff should store the one-time recovery codes securely. Keep the same `APP_KEY` across deployments because MFA secrets and recovery-code hashes are encrypted at rest.
 5. Install production PHP dependencies with `composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader`.
 6. Take and verify a pre-deploy database backup.
 7. Run `php artisan migrate --force`.
-8. Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache`.
-9. Confirm `GET /up` returns success, sign in with a verified student account, exercise a small practice flow, and inspect application logs.
-10. Confirm session cleanup and payment reconciliation schedules are visible and the once-per-minute scheduler cron is active.
+8. Apply the scoped staff permissions without running content/catalogue seeders: `php artisan db:seed --class=ContentPermissionsSeeder --force`.
+9. Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache`.
+10. Confirm `GET /up` returns success, sign in with a verified student account, exercise a small practice flow, and inspect application logs.
+11. Confirm session cleanup and payment reconciliation schedules are visible and the once-per-minute scheduler cron is active.
 
 Paystack checkout stays unavailable until a server-side `PAYSTACK_SECRET_KEY` is configured and a product has an active, approved price. Keep `PAYSTACK_MODE=test` with a Paystack test key in non-production environments, and use `PAYSTACK_MODE=live` only with the production live key. Configure the Paystack webhook URL as `<APP_URL>/billing/paystack/webhook`, where `APP_URL` is the application's HTTPS origin; webhook signatures are validated against the raw request body. Test successful checkout, failed verification, webhook replay, and scheduled reconciliation in staging before enabling a live catalog price.
 

@@ -18,10 +18,12 @@ use App\Http\Controllers\Admin\AiUsageController;
 use App\Http\Controllers\Admin\AiCreditAdjustmentController;
 use App\Http\Controllers\Admin\AlertsController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminMfaController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\QuestionBulkController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\TopicController;
+use App\Http\Controllers\Admin\StaffAccessController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
 use App\Http\Controllers\PracticeController;
@@ -56,6 +58,8 @@ Route::middleware('guest')->group(function (): void {
 
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])->middleware('throttle:login')->name('admin.login');
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:login')->name('admin.login.store');
+Route::get('/admin/mfa', [AdminMfaController::class, 'challenge'])->middleware('throttle:admin-mfa')->name('admin.mfa.challenge');
+Route::post('/admin/mfa', [AdminMfaController::class, 'completeChallenge'])->middleware('throttle:admin-mfa')->name('admin.mfa.complete');
 Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verify', [AuthController::class, 'verificationNotice'])->name('verification.notice');
@@ -131,13 +135,27 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
 Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::class, EnsureActiveAccount::class, 'can:admin.access'])->prefix('admin')->group(function (): void {
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
         Route::get('/dashboard', AdminDashboardController::class)->name('admin.dashboard');
+        Route::get('/security/step-up', [AdminMfaController::class, 'stepUp'])->name('admin.security.step-up');
+        Route::post('/security/step-up', [AdminMfaController::class, 'verifyStepUp'])
+            ->middleware('throttle:admin-mfa')->name('admin.security.step-up.verify');
+        Route::get('/security', [AdminMfaController::class, 'security'])->name('admin.security');
+        Route::post('/security/recovery-codes', [AdminMfaController::class, 'regenerateRecoveryCodes'])
+            ->middleware('throttle:admin-mfa')->name('admin.security.recovery-codes.regenerate');
+        Route::get('/security/recovery-codes', [AdminMfaController::class, 'showRecoveryCodes'])->name('admin.security.recovery-codes');
+        Route::post('/security/recovery-codes/acknowledge', [AdminMfaController::class, 'acknowledgeRecoveryCodes'])->name('admin.security.recovery-codes.acknowledge');
+        Route::prefix('staff')->name('admin.staff.')->middleware('can:staff.access')->group(function (): void {
+            Route::get('/', [StaffAccessController::class, 'index'])->name('index');
+            Route::post('/{user}/access', [StaffAccessController::class, 'update'])
+                ->middleware(['can:staff.manage', \App\Http\Middleware\RequireRecentAdminMfa::class])->name('access.update');
+        });
         Route::prefix('alerts')->name('admin.alerts.')->middleware('can:platform.alerts.view')->group(function (): void {
             Route::get('/', AlertsController::class)->name('index');
             Route::get('/payment-webhooks', [AlertsController::class, 'webhooks'])->name('webhooks');
         });
         Route::prefix('audit-logs')->name('admin.audit-logs.')->middleware('can:audit.logs.view')->group(function (): void {
             Route::get('/', [AuditLogController::class, 'index'])->name('index');
-            Route::post('/export', [AuditLogController::class, 'export'])->middleware('throttle:5,1')->name('export');
+            Route::post('/export', [AuditLogController::class, 'export'])
+                ->middleware(['throttle:5,1', \App\Http\Middleware\RequireRecentAdminMfa::class])->name('export');
         });
 
         Route::prefix('billing')->name('admin.billing.')->middleware('can:billing.catalog.manage')->group(function (): void {
@@ -165,7 +183,8 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
             ->middleware('can:ai.usage.view')->name('admin.ai-usage.ocr');
         Route::prefix('ai-credits')->name('admin.ai-credits.')->middleware('can:ai.credits.adjust')->group(function (): void {
             Route::get('/', [AiCreditAdjustmentController::class, 'index'])->name('index');
-            Route::post('/', [AiCreditAdjustmentController::class, 'store'])->middleware('throttle:10,1')->name('store');
+            Route::post('/', [AiCreditAdjustmentController::class, 'store'])
+                ->middleware(['throttle:10,1', \App\Http\Middleware\RequireRecentAdminMfa::class])->name('store');
         });
 
         Route::prefix('content')->name('admin.content.')->group(function (): void {
@@ -202,7 +221,7 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
                 Route::post('/questions/{question}/revisions', [AdminQuestionController::class, 'storeRevision'])->name('questions.revisions.store');
             });
             Route::post('/questions/bulk/export', [QuestionBulkController::class, 'export'])
-                ->middleware(['can:content.questions.review', 'throttle:5,1'])->name('questions.bulk.export');
+                ->middleware(['can:content.questions.review', 'throttle:5,1', \App\Http\Middleware\RequireRecentAdminMfa::class])->name('questions.bulk.export');
             Route::post('/questions/{question}/answers/{answerKey}/verify', [AdminQuestionController::class, 'verifyAnswer'])
                 ->middleware('can:content.questions.review')->name('questions.answers.verify');
             Route::post('/questions/{question}/explanations/{explanation}/verify', [AdminQuestionController::class, 'verifyExplanation'])

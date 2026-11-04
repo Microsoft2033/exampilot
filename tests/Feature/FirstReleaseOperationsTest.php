@@ -7,7 +7,6 @@ use App\Models\ExamBody;
 use App\Models\ExamSubject;
 use App\Models\ExamAttempt;
 use App\Models\ContentSource;
-use App\Models\Permission;
 use App\Models\PracticeSession;
 use App\Models\QuestionAnswerKey;
 use App\Models\QuestionOption;
@@ -18,6 +17,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\Practice\PracticeSessionService;
 use App\Services\Exams\MockExamService;
+use Database\Seeders\ContentPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -60,7 +60,8 @@ class FirstReleaseOperationsTest extends TestCase
         $reviewer = $this->reviewer();
         $question = $this->question('published');
 
-        $response = $this->actingAs($reviewer)->post(route('admin.content.questions.retire', $question), [
+        $response =         $this->actingAs($reviewer, 'admin')
+            ->withSession(['admin_session_version' => (int) $reviewer->admin_session_version])->post(route('admin.content.questions.retire', $question), [
             'reason' => 'The source permission was withdrawn.',
         ]);
 
@@ -86,7 +87,8 @@ class FirstReleaseOperationsTest extends TestCase
         ]);
         $question = $this->question('published');
 
-        $this->actingAs($student)
+        $this->actingAs($student, 'admin')
+            ->withSession(['admin_session_version' => (int) $student->admin_session_version])
             ->post(route('admin.content.questions.retire', $question), ['reason' => 'Not authorized.'])
             ->assertForbidden();
 
@@ -218,18 +220,19 @@ class FirstReleaseOperationsTest extends TestCase
         if ($verifiedAt !== null) {
             $user->forceFill(['email_verified_at' => $verifiedAt])->save();
         }
+        $studentRole = Role::query()->firstOrCreate(
+            ['name' => 'student'],
+            ['label' => 'Student', 'is_system' => true],
+        );
+        $user->roles()->syncWithoutDetaching([$studentRole->id]);
 
         return $user;
     }
 
     private function reviewer(): User
     {
-        $permission = Permission::query()->create([
-            'key' => 'content.questions.review',
-            'label' => 'Review questions',
-        ]);
-        $role = Role::query()->create(['name' => 'test_reviewer', 'label' => 'Test reviewer']);
-        $role->permissions()->attach($permission->id);
+        $this->seed(ContentPermissionsSeeder::class);
+        $role = Role::query()->where('name', 'content_reviewer')->firstOrFail();
         $reviewer = $this->createUser([
             'name' => 'Reviewer One',
             'email' => 'reviewer@example.test',
@@ -237,7 +240,7 @@ class FirstReleaseOperationsTest extends TestCase
             'status' => 'active',
             'email_verified_at' => now(),
         ]);
-        $reviewer->roles()->attach($role->id);
+        $reviewer->roles()->syncWithoutDetaching([$role->id]);
 
         return $reviewer;
     }

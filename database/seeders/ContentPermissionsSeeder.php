@@ -21,6 +21,8 @@ class ContentPermissionsSeeder extends Seeder
             'mock.blueprints.manage' => 'Create and publish mock exam blueprints',
             'audit.logs.view' => 'View and export security audit records',
             'platform.alerts.view' => 'View platform operational alerts',
+            'staff.access' => 'View scoped staff access',
+            'staff.manage' => 'Assign and revoke scoped staff roles',
         ])->mapWithKeys(fn (string $label, string $key): array => [
             $key => Permission::query()->updateOrCreate(['key' => $key], ['label' => $label]),
         ]);

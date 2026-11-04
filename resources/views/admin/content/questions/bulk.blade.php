@@ -34,6 +34,7 @@
                     <label for="bulk-export-reason">Reason for export</label>
                     <textarea id="bulk-export-reason" name="reason" rows="3" minlength="10" maxlength="500" required>{{ old('reason') }}</textarea>
                     @error('reason')<span class="form-error">{{ $message }}</span>@enderror
+                    <p class="admin-bulk-note">Exporting requires a current authenticator code. If your sign-in was more than 10 minutes ago, you’ll be asked to verify and then return here.</p>
                     <button class="admin-outline-button" type="submit">Export eligible CSV</button>
                 </form>
                 <p class="admin-bulk-note">The export is audited and omits explanations. It excludes sources with expired or future-dated rights.</p>

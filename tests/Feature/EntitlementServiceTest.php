@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\UserEntitlement;
+use App\Models\Role;
 use App\Services\Billing\EntitlementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -47,13 +48,20 @@ class EntitlementServiceTest extends TestCase
 
         $this->actingAs($user)->get(route('billing.entitlements'))
             ->assertOk()
-            ->assertSee('Active entitlements')
+            ->assertSee('Subscriptions and access')
             ->assertSee('Mock Exams · Access')
             ->assertSee('Subscription');
     }
 
     private function user(string $email): User
     {
-        return User::query()->create(['name' => 'Billing Student', 'email' => $email, 'password' => 'test-password', 'status' => 'active']);
+        $user = User::query()->create(['name' => 'Billing Student', 'email' => $email, 'password' => 'test-password', 'status' => 'active']);
+        $studentRole = Role::query()->firstOrCreate(
+            ['name' => 'student'],
+            ['label' => 'Student', 'is_system' => true],
+        );
+        $user->roles()->syncWithoutDetaching([$studentRole->id]);
+
+        return $user;
     }
 }

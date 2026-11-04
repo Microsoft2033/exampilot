@@ -168,7 +168,7 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 7. Phase 2 — Authentication, permissions, and account safety
 
-**Initial implementation decisions:** use email and password for student accounts; require email verification before workspace access; defer phone sign-in. Use the project's database-backed role and permission model for now. Add privileged-account MFA before production admin access is enabled.
+**Initial implementation decisions:** use email and password for student accounts; require email verification before workspace access; defer phone sign-in. Use the project's database-backed role and permission model. Administrator sign-in requires TOTP MFA; scoped editor/reviewer role changes are permission-gated, reasoned, audited, and invalidate active admin sessions.
 
 ### Tasks
 
@@ -179,8 +179,8 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Implement roles and permissions for student, content reviewer, support, finance, administrator, and super administrator as needed.
 - [ ] Implement Laravel policies and gates for protected resources.
 - [ ] Protect sensitive fields against mass assignment.
-- [ ] Add MFA for privileged staff accounts before production admin access.
-- [ ] Implement session/token revocation for account recovery and privileged changes.
+- [x] Add mandatory TOTP MFA for privileged staff accounts, encrypted secrets, one-time hashed recovery codes, and protected recovery-code replacement.
+- [x] Revoke active admin sessions after scoped staff role or status changes using an account session version, independent of session driver.
 - [ ] Add audit events for role changes and security-sensitive account actions.
 - [ ] Write feature tests for unauthorized access and IDOR scenarios.
 
@@ -533,7 +533,7 @@ Some admin features are required earlier; this phase completes operational matur
 - [ ] Verify secret files, logs, and backups are not web-accessible.
 - [x] Review locked Composer and npm dependencies with their audit tools; no known advisories were reported.
 - [x] Require TOTP MFA for administrator sign-in, encrypt authenticator secrets, and provide hashed one-time recovery codes.
-- [ ] Test session revocation and privileged MFA flows.
+- [x] Test first-time MFA enrollment, TOTP sign-in, replay rejection, recovery-code use, step-up verification and expiry, staff-role authorization, audit records, and admin session revocation.
 - [ ] Run a backup restore drill.
 - [ ] Conduct an independent security review appropriate to the launch risk.
 

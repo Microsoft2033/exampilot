@@ -143,7 +143,7 @@ Do not assume a provider's security claims replace ExamPilot's own controls.
 - Require re-authentication/MFA for high-risk operations such as changing payout/payment settings, exporting student data, assigning roles, or disabling MFA.
 - Notify the account owner of MFA changes and privileged-account recovery.
 
-The current admin sign-in enforces authenticator-based TOTP for every administrator, content editor, and content reviewer. First sign-in enrolls an authenticator before granting access; later sign-ins require a TOTP code. The encrypted secret is stored with the user record, recovery codes are stored as hashes and shown once, and using a recovery code clears the old authenticator and requires re-enrollment. Admin remember-me is disabled, including for older remembered sessions, which are challenged for MFA. Step-up reauthentication for individual high-risk actions remains a separate hardening task.
+The current admin sign-in enforces authenticator-based TOTP for every administrator, content editor, and content reviewer. First sign-in enrolls an authenticator before granting access; later sign-ins require a TOTP code. The encrypted secret is stored with the user record, recovery codes are stored as hashes and shown once, and using a recovery code clears the old authenticator and requires re-enrollment. Admin remember-me is disabled, including for older remembered sessions, which are challenged for MFA. Staff-role changes, AI credit adjustments, audit/question exports require a current TOTP step-up; successful TOTP verification remains fresh for 10 minutes. Recovery codes cannot satisfy step-up.
 
 ### 4.5 Sessions and remember-me
 
@@ -375,7 +375,7 @@ Requirements:
 
 - Restrict refunds and credit adjustments to named permissions.
 - Require a reason and audit record.
-- Require re-authentication/MFA for high-value or bulk adjustments.
+- Require recent TOTP re-authentication for high-value or bulk adjustments.
 - Use a second-person approval for high-risk adjustments once staffing supports it.
 - Alert on unusual adjustment patterns and reconcile against provider records.
 
@@ -765,7 +765,7 @@ This section is a design checklist, not legal advice. Confirm current legal requ
 - [ ] `.env`, `.git`, logs, backups, and private storage are not web-accessible.
 - [ ] Database user has limited privileges.
 - [ ] Secrets are unique to production and absent from source control.
-- [ ] Admin MFA is enabled.
+- [x] Admin MFA is enabled; verify first enrollment, sign-in, recovery, and high-risk step-up on staging.
 - [ ] Rate limits are configured and tested.
 - [ ] Payment webhooks are authenticated and idempotent.
 - [ ] AI budget caps and emergency kill switch are tested.
