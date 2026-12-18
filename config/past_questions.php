@@ -7,6 +7,24 @@ return [
     'connect_timeout' => (int) env('PAST_QUESTION_CONNECT_TIMEOUT', 4),
     'external_search_cache_minutes' => 15,
     'external_attempt_cache_minutes' => 120,
+    'external_syllabus_cache_minutes' => 60,
+    'subject_catalog_fallback' => [
+        ['name' => 'accounting', 'display_name' => 'Accounting', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'biology', 'display_name' => 'Biology', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'chemistry', 'display_name' => 'Chemistry', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'christian-religious-studies', 'display_name' => 'Christian Religious Studies', 'aliases' => ['CRS', 'CRK'], 'exam_types' => []],
+        ['name' => 'civic-education', 'display_name' => 'Civic Education', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'commerce', 'display_name' => 'Commerce', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'economics', 'display_name' => 'Economics', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'english-language', 'display_name' => 'English Language', 'aliases' => ['English'], 'exam_types' => []],
+        ['name' => 'geography', 'display_name' => 'Geography', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'government', 'display_name' => 'Government', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'history', 'display_name' => 'History', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'insurance', 'display_name' => 'Insurance', 'aliases' => [], 'exam_types' => []],
+        ['name' => 'literature-in-english', 'display_name' => 'Literature in English', 'aliases' => ['Literature'], 'exam_types' => []],
+        ['name' => 'mathematics', 'display_name' => 'Mathematics', 'aliases' => ['Math', 'Maths'], 'exam_types' => []],
+        ['name' => 'physics', 'display_name' => 'Physics', 'aliases' => [], 'exam_types' => []],
+    ],
 
     'providers' => [
         'aloc' => [
@@ -15,8 +33,13 @@ return [
             'enabled' => (bool) env('ALOC_ENABLED', false),
             'rights_approved' => (bool) env('ALOC_RIGHTS_APPROVED', false),
             'base_url' => env('ALOC_BASE_URL', 'https://dev.aloc.com.ng/api/v1'),
+            'syllabus_path' => env('ALOC_SYLLABUS_PATH', '/syllabus'),
             'api_key' => env('ALOC_API_KEY'),
             'attribution' => env('ALOC_ATTRIBUTION', 'Powered by ALOC API'),
+            'attribution_required' => (bool) env('ALOC_ATTRIBUTION_REQUIRED', true),
+            'database_cache_enabled' => (bool) env('ALOC_DATABASE_CACHE_ENABLED', false),
+            'database_cache_rights_approved' => (bool) env('ALOC_DATABASE_CACHE_RIGHTS_APPROVED', false),
+            'database_cache_hours' => min(48, max(1, (int) env('ALOC_DATABASE_CACHE_HOURS', 48))),
         ],
         'sdashapi' => [
             'adapter' => App\Providers\PastQuestions\SdashApiAdapter::class,
@@ -26,6 +49,9 @@ return [
             'base_url' => env('SDASHAPI_BASE_URL', 'https://sdashapi.com/api'),
             'api_key' => env('SDASHAPI_API_KEY'),
             'attribution' => env('SDASHAPI_ATTRIBUTION'),
+            'database_cache_enabled' => false,
+            'database_cache_rights_approved' => false,
+            'database_cache_hours' => 48,
         ],
     ],
 ];

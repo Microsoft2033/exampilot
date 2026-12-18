@@ -240,6 +240,8 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 9. Phase 4 — Practice sessions, scoring, and student dashboard
 
+**Student overview:** The learner progress page now summarizes submitted scored practice and mock-exam responses, accuracy and subject coverage per active examination, recent sessions, and subject accuracy. Its preparation indicator is 70% scored-answer accuracy plus 30% active-subject coverage; it is explicitly presented as an early study signal, not an exam outcome prediction. Fewer than 20 scored answers are labeled an early estimate. Topic-level progress analytics remain future work.
+
 ### Tasks
 
 - [ ] Create practice-session lifecycle and response records.
@@ -248,7 +250,8 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 - [ ] Prevent duplicate or conflicting submissions using defined session state and constraints.
 - [ ] Store attempts, selected answers, score, timestamps, and review state.
 - [ ] Display explanations and correct answers only at the appropriate stage for the practice mode.
-- [ ] Build progress dashboard, recent activity, accuracy by subject/topic, and review history.
+- [x] Build student overview with recent activity, subject accuracy, practice history, and examination readiness.
+- [ ] Add topic-level progress analytics.
 - [x] Add session expiration and abandoned-session behavior with a scheduled 14-day cleanup command.
 - [ ] Ensure score calculations are server-side and tested against tampered requests.
 - [ ] Add tests for partial sessions, repeated submissions, invalid question IDs, and session ownership.
@@ -303,14 +306,15 @@ After the practice MVP, timed mock exams and billing can proceed in parallel. Bi
 
 ## 11. Phase 6 — Monetization, payments, and entitlements
 
-**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. The learner subscription page shows configured plan benefits, active access grants, payment history, and printable receipts for confirmed transactions. Billing administrators can create draft plans, attach entitlement keys and prices, publish only complete offers, and pause sales. Basic past-question practice is free; starting a timed mock exam requires the `mock_exams` entitlement, while an attempt already started can still be finished and reviewed if access expires. Exact usage limits and prices remain unconfirmed, so no offers are seeded or published. Refund/chargeback handling and launch configuration remain open.
+**Implementation progress:** Product and versioned price records, subscriptions and time-bounded entitlements are in place. Paystack checkout initialization, payment/order snapshots, server verification, signed webhook intake, idempotent access fulfillment, and pending-transaction reconciliation are implemented with test-mode separation. The learner subscription page shows configured plan benefits, active access grants, payment history, and printable receipts for confirmed transactions. Billing administrators can create draft plans, attach entitlement keys and prices, publish complete offers, pause sales, and edit prices. Editing a price already referenced by an order creates a replacement price so existing order terms remain unchanged. `ExamPilotPricingSeeder` supplies starter NGN offers: Study Pass at ₦1,500/month and ₦3,500/3 months (both grant `mock_exams`), plus AI credit packs of 100/300/1,000 for ₦500/₦1,200/₦3,500. Re-running the seeder does not overwrite existing catalog edits. Subscription periods currently expire without automatic renewal; learners must purchase again. Basic past-question practice is free; starting a timed mock exam requires the `mock_exams` entitlement, while an attempt already started can still be finished and reviewed if access expires. Refund/chargeback handling and production launch configuration remain open.
 
 ### Tasks
 
 - [x] Implement time-bounded user entitlement records and a server-side access resolver.
 - [x] Add a permission-protected, draft-first plan catalog with entitlement and price configuration.
 - [x] Enforce the confirmed `mock_exams` entitlement at timed exam start while allowing active attempts to finish.
-- [ ] Define the free/paid feature matrix and publish approved product/price catalog entries.
+- [x] Seed approved starter subscription and AI credit offers, and allow billing administrators to edit prices safely.
+- [ ] Finalize the broader free/paid feature matrix and validate starter prices against operating costs and student research.
 - [x] Implement products, prices, orders, payment attempts, provider references, and transaction states.
 - [x] Initiate payment server-side and store internal references before redirecting.
 - [x] Verify transactions using Paystack's server-side verification API.
@@ -434,16 +438,16 @@ Implement the AI features in the following order. Each feature should be behind 
 
 ### Tasks
 
-- [ ] Configure manifest, icons, install experience, and service worker.
-- [ ] Define explicit caching rules for public shell assets and approved content packs.
-- [ ] Exclude authenticated/private responses, secrets, payment pages, and admin pages from shared caching.
-- [ ] Implement user-specific IndexedDB stores only for the data needed offline.
-- [ ] Define pack expiry, versioning, and content-rights restrictions.
-- [ ] Queue offline answer events with unique client operation IDs.
-- [ ] Revalidate ownership, question version, session rules, and allowed operations during sync.
-- [ ] Handle duplicate sync requests and conflict resolution.
-- [ ] Clear private local data on logout/account switch where practical.
-- [ ] Explain shared-device privacy limitations to users.
+- [x] Configure manifest, icons, install experience, and service worker.
+- [x] Define explicit caching rules for the offline fallback and public static assets; approved content packs remain separate.
+- [x] Exclude authenticated/private responses, secrets, payment pages, and admin pages from shared caching.
+- [x] Implement user-scoped IndexedDB storage for eligible practice packs and answers only.
+- [x] Define 14-day pack expiry, schema versioning, and explicit source offline-use rights.
+- [x] Queue offline answer submissions with unique client operation IDs.
+- [x] Revalidate ownership, question version, session rules, and current rights during sync.
+- [x] Handle duplicate sync requests idempotently and return conflicts for reused IDs with changed payloads.
+- [x] Clear private local data on logout and remove packs belonging to a different signed-in account.
+- [x] Explain shared-device privacy limitations to users.
 - [ ] Test intermittent connectivity, browser restart, quota exhaustion, logout, account switching, and duplicate sync.
 
 ### Deliverables

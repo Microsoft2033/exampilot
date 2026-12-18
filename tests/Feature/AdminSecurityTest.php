@@ -24,6 +24,52 @@ class AdminSecurityTest extends TestCase
         $this->seed(ContentPermissionsSeeder::class);
     }
 
+    public function test_admin_navigation_remains_available_from_the_mobile_menu(): void
+    {
+        $admin = $this->createStaff('administrator');
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                'admin_session_version' => (int) $admin->admin_session_version,
+                'admin_mfa.verified_at' => now()->timestamp,
+            ])
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('aria-label="Open navigation menu"', false)
+            ->assertSee('aria-label="Administrator menu"', false)
+            ->assertSee(route('admin.content.questions.index'), false)
+            ->assertSee(route('admin.security'), false);
+    }
+
+    public function test_administrator_can_open_mock_exam_blueprint_pages(): void
+    {
+        $admin = $this->createStaff('administrator');
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                'admin_session_version' => (int) $admin->admin_session_version,
+                'admin_mfa.verified_at' => now()->timestamp,
+            ])
+            ->get(route('admin.mock-exams.index'))
+            ->assertOk();
+
+        $this->get(route('admin.mock-exams.create'))->assertOk();
+    }
+
+    public function test_administrator_can_open_question_creation_form(): void
+    {
+        $admin = $this->createStaff('administrator');
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                'admin_session_version' => (int) $admin->admin_session_version,
+                'admin_mfa.verified_at' => now()->timestamp,
+            ])
+            ->get(route('admin.content.questions.create'))
+            ->assertOk()
+            ->assertSeeText('Syllabus topics');
+    }
+
     public function test_admin_password_sign_in_requires_totp_enrollment_and_one_time_recovery_codes(): void
     {
         $admin = $this->createStaff('administrator');

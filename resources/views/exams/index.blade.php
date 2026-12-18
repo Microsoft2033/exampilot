@@ -1,4 +1,4 @@
-@extends('layouts.workspace')
+@extends('layouts.app')
 
 @section('title', 'Examination catalogue')
 

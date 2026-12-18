@@ -16,5 +16,5 @@
         <button class="auth-submit" type="submit">Verify email</button>
     </form>
     <form class="auth-signout" method="POST" action="{{ route('verification.send') }}">@csrf<button type="submit">Send a new code</button></form>
-    <form class="auth-signout" method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
+    <form class="auth-signout" method="POST" action="{{ route('logout') }}" data-pwa-clear-offline>@csrf<button type="submit">Sign out</button></form>
 @endsection

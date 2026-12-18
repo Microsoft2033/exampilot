@@ -4,26 +4,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#102a43">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
     <title>ExamPilot — Study smarter. Score higher.</title>
     <meta name="description" content="Prepare for JAMB, WAEC, NECO, and NABTEB with focused practice and clear explanations.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="landing-page">
+<body class="landing-page" data-pwa-user-id="{{ auth()->check() ? auth()->id() : '' }}">
+    <script src="{{ asset('offline-store.js') }}"></script>
     <header class="topbar">
         <nav class="shell nav" aria-label="Main navigation">
             <a class="brand" href="{{ route('home') }}"><img class="brand-mark-image" src="{{ asset('images/exampilot-mark.png') }}" alt=""><img class="brand-wordmark-image" src="{{ asset('images/exampilot-wordmark.png') }}" alt="ExamPilot"></a>
             <div class="nav-links"><a href="#exams">Examinations</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
             <div class="nav-auth-actions">
+                @include('components.pwa-install-button')
                 @auth
                     <a class="nav-action" href="{{ route('dashboard') }}">Go to dashboard</a>
-                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="nav-auth-link nav-signout" type="submit">Sign out</button></form>
+                    <form method="POST" action="{{ route('logout') }}" data-pwa-clear-offline>@csrf<button class="nav-auth-link nav-signout" type="submit">Sign out</button></form>
                 @else
                     <a class="nav-auth-link" href="{{ route('login') }}">Sign in</a><a class="nav-action" href="{{ route('register') }}">Create account</a>
                 @endauth
             </div>
         </nav>
     </header>
+    <p class="pwa-offline-notice" data-pwa-offline-notice role="status" aria-live="polite" hidden>You're offline. Some pages need a connection.</p>
+    @include('components.pwa-install-dialog')
     <main>
         <section class="landing-hero">
             <div class="shell landing-hero-grid">
@@ -38,10 +43,10 @@
                     <div class="preview-orbit orbit-one"></div><div class="preview-orbit orbit-two"></div>
                     <div class="preview-top"><span class="preview-mark">✦</span><span><strong>One goal at a time</strong><small>Your exam prep, organised</small></span><span class="preview-check">✓</span></div>
                     <div class="preview-title"><span>CHOOSE YOUR PATH</span><strong>Where are you headed?</strong></div>
-                    <div class="preview-exam"><span class="preview-exam-icon blue">JU</span><span><strong>JAMB UTME</strong><small>University entrance</small></span></div>
-                    <div class="preview-exam"><span class="preview-exam-icon green">W</span><span><strong>WAEC SSCE</strong><small>Senior school certificate</small></span></div>
-                    <div class="preview-exam"><span class="preview-exam-icon purple">N</span><span><strong>NECO SSCE</strong><small>Senior school certificate</small></span></div>
-                    <div class="preview-exam"><span class="preview-exam-icon orange">N</span><span><strong>NABTEB</strong><small>Technical &amp; business</small></span></div>
+                    <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/jamb.png') }}" alt=""><span><strong>JAMB UTME</strong><small>University entrance</small></span></div>
+                    <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/waec.jpeg') }}" alt=""><span><strong>WAEC SSCE</strong><small>Senior school certificate</small></span></div>
+                    <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/neco.jpeg') }}" alt=""><span><strong>NECO SSCE</strong><small>Senior school certificate</small></span></div>
+                    <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/nabteb.jpeg') }}" alt=""><span><strong>NABTEB</strong><small>Technical &amp; business</small></span></div>
                     <div class="preview-foot"><span class="preview-foot-dot"></span> Your learning journey starts here</div>
                 </aside>
             </div>
@@ -55,7 +60,7 @@
                 <div class="landing-exam-grid">
                     @foreach ($examOptions as $exam)
                         <article class="landing-exam-card">
-                            <div class="landing-exam-card-top"><span class="landing-exam-icon {{ $exam['tone'] }}">{{ $exam['icon'] }}</span><span class="availability {{ $exam['available'] ? 'available' : 'upcoming' }}"><i></i>{{ $exam['available'] ? 'Available now' : 'Coming soon' }}</span></div>
+                            <div class="landing-exam-card-top"><img class="landing-exam-icon" src="{{ asset('images/'.$exam['image']) }}" alt=""><span class="availability {{ $exam['available'] ? 'available' : 'upcoming' }}"><i></i>{{ $exam['available'] ? 'Available now' : 'Coming soon' }}</span></div>
                             <span class="landing-exam-code">{{ $exam['code'] }}</span>
                             <h3>{{ $exam['name'] }}</h3>
                             <p class="landing-exam-fullname">{{ $exam['full_name'] }}</p>
@@ -68,7 +73,6 @@
                         </article>
                     @endforeach
                 </div>
-                <!-- <p class="landing-catalogue-note">Exam availability depends on the reviewed subjects currently in our catalogue. More preparation paths are on the way.</p> -->
             </div>
         </section>
         <section class="landing-how" id="how-it-works">
@@ -84,5 +88,6 @@
     </main>
     <footer class="footer" id="about"><div class="shell footer-inner"><span>© {{ date('Y') }} ExamPilot · Study smarter. Score higher.</span></div></footer>
     @include('components.feedback-popup')
+    <script src="{{ asset('pwa-install.js') }}"></script>
 </body>
 </html>

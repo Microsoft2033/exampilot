@@ -4,6 +4,43 @@ window.Alpine = Alpine;
 
 Alpine.start();
 
+document.querySelectorAll('[data-subject-picker]').forEach((picker) => {
+    const examSelect = picker.querySelector('[data-subject-exam]');
+    const subjectSearch = picker.querySelector('[data-subject-search]');
+    const subjectSelect = picker.querySelector('[data-subject-select]');
+    const emptyMessage = picker.querySelector('[data-subject-empty]');
+    if (!subjectSearch || !subjectSelect) return;
+
+    const subjectOptions = Array.from(subjectSelect.options).filter((option) => option.value !== '');
+    const filterSubjects = () => {
+        const query = subjectSearch.value.trim().toLocaleLowerCase();
+        const examType = examSelect?.value || '';
+        let visibleCount = 0;
+
+        subjectOptions.forEach((option) => {
+            const searchText = `${option.dataset.search || ''} ${option.textContent || ''}`.toLocaleLowerCase();
+            const supportedExams = (option.dataset.examTypes || '').split(',').filter(Boolean);
+            const matchesExam = !examType || supportedExams.length === 0 || supportedExams.includes(examType);
+            const matchesQuery = !query || searchText.includes(query);
+            option.hidden = !matchesExam || !matchesQuery;
+            if (!option.hidden) visibleCount += 1;
+        });
+
+        if (subjectSelect.selectedOptions[0]?.hidden) subjectSelect.value = '';
+        if (emptyMessage) emptyMessage.hidden = visibleCount > 0;
+    };
+
+    subjectSearch.addEventListener('input', filterSubjects);
+    examSelect?.addEventListener('change', () => {
+        filterSubjects();
+        if (!subjectSelect.value) {
+            subjectSearch.value = '';
+            filterSubjects();
+        }
+    });
+    filterSubjects();
+});
+
 const initializeFeedbackPopups = () => {
     document.querySelectorAll('[data-feedback-dialog]').forEach((dialog) => {
         if (typeof dialog.showModal === 'function') {
@@ -22,6 +59,120 @@ if (document.readyState === 'loading') {
 } else {
     initializeFeedbackPopups();
 }
+
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/service-worker.js').catch((error) => {
+        console.error('ExamPilot service worker registration failed.', error);
+    });
+}
+
+const updatePwaConnectionStatus = () => {
+    document.querySelectorAll('[data-pwa-offline-notice]').forEach((notice) => {
+        notice.hidden = navigator.onLine;
+    });
+};
+
+window.addEventListener('online', updatePwaConnectionStatus);
+window.addEventListener('offline', updatePwaConnectionStatus);
+updatePwaConnectionStatus();
+
+const offlineStore = window.ExamPilotOfflineStore;
+const offlineOwnerKey = 'exampilot_offline_owner_id';
+const currentUserId = document.body.dataset.pwaUserId;
+if (offlineStore && currentUserId) {
+    let canTrackOfflineOwner = true;
+    try {
+        window.sessionStorage.removeItem(offlineOwnerKey);
+    } catch (error) {
+        canTrackOfflineOwner = false;
+        console.error('ExamPilot could not lock offline practice while checking the account.', error);
+        document.querySelectorAll('[data-pwa-offline-notice]').forEach((notice) => {
+            notice.textContent = 'Offline practice is locked because this browser could not verify the active account.';
+            notice.hidden = false;
+        });
+    }
+
+    if (canTrackOfflineOwner) {
+        offlineStore.removeOtherOwners(currentUserId).then(() => {
+            window.sessionStorage.setItem(offlineOwnerKey, currentUserId);
+        }).catch((error) => {
+            try {
+                window.sessionStorage.removeItem(offlineOwnerKey);
+            } catch (lockError) {
+                console.error('ExamPilot could not lock offline practice after an account check failed.', lockError);
+            }
+            console.error('ExamPilot could not clear offline practice from another account.', error);
+            document.querySelectorAll('[data-pwa-offline-notice]').forEach((notice) => {
+                notice.textContent = 'Offline practice from another account could not be cleared. Close other ExamPilot tabs and reload before using offline practice.';
+                notice.hidden = false;
+            });
+        });
+    }
+} else if (offlineStore) {
+    try {
+        window.sessionStorage.removeItem(offlineOwnerKey);
+    } catch (error) {
+        console.error('ExamPilot could not lock offline practice after sign-out.', error);
+    }
+}
+
+document.querySelectorAll('[data-offline-pack-download]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const status = document.querySelector('[data-offline-pack-status]');
+        button.disabled = true;
+        status.textContent = 'Checking offline-use rights and saving this practice set…';
+        try {
+            const response = await fetch(button.dataset.packUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+            const pack = await response.json();
+            if (!response.ok) {
+                const message = Object.values(pack.errors || {}).flat()[0] || 'This practice set could not be saved for offline use.';
+                throw new Error(message);
+            }
+            pack.answers = {};
+            pack.state = 'ready';
+            await offlineStore.save(pack);
+            status.textContent = 'Saved on this device. Open saved offline practice to continue without a connection.';
+        } catch (error) {
+            status.textContent = error.message || 'The offline practice set could not be saved.';
+        } finally {
+            button.disabled = false;
+        }
+    });
+});
+
+document.querySelectorAll('form[data-pwa-clear-offline]').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+        if (form.dataset.pwaAllowLogout === 'true') return;
+        event.preventDefault();
+        if (form.dataset.pwaClearInProgress === 'true') return;
+
+        form.dataset.pwaClearInProgress = 'true';
+        const submitButtons = [...form.querySelectorAll('button[type="submit"], input[type="submit"]')];
+        const submitter = event.submitter;
+        submitButtons.forEach((button) => { button.disabled = true; });
+
+        try {
+            if (!offlineStore) throw new Error('Offline storage is unavailable.');
+            await offlineStore.clear();
+            window.sessionStorage.removeItem(offlineOwnerKey);
+            delete form.dataset.pwaClearInProgress;
+            form.dataset.pwaAllowLogout = 'true';
+            submitButtons.forEach((button) => { button.disabled = false; });
+            if (submitter) form.requestSubmit(submitter);
+            else form.requestSubmit();
+        } catch (error) {
+            console.error('ExamPilot could not clear offline practice before sign-out.', error);
+            window.alert(`You were not signed out because saved offline practice could not be securely cleared. ${error.message} Close other ExamPilot tabs and try again.`);
+            delete form.dataset.pwaAllowLogout;
+            delete form.dataset.pwaClearInProgress;
+            submitButtons.forEach((button) => { button.disabled = false; });
+        }
+    });
+});
 
 document.querySelectorAll('[data-ai-feedback-form]').forEach((form) => {
     form.addEventListener('submit', async (event) => {

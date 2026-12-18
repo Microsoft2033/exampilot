@@ -3,7 +3,11 @@
 @section('title', $session->status === 'submitted' ? 'Practice results' : 'Practice questions')
 
 @section('content')
-    <div class="page-heading admin-heading"><div><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div>
+    <div class="page-heading admin-heading"><div><h1>{{ $session->status === 'submitted' ? 'Practice results' : 'Your practice set' }}</h1><p>{{ $session->questions->count() }} questions · Started {{ $session->started_at->format('M j, Y H:i') }}</p></div><div class="practice-heading-actions">@if($session->status === 'in_progress')<button class="admin-outline-button" type="button" data-offline-pack-download data-pack-url="{{ route('offline.practice.pack', $session) }}">Save for offline</button>@endif<a class="admin-outline-button" href="{{ route('practice.index') }}">New practice</a></div></div>
+    @if($session->status === 'in_progress')
+        <p class="practice-rights-note" data-offline-pack-status role="status" aria-live="polite">Offline copies are available only when the content source permits offline use. Packs are stored on this device and cleared when you sign out.</p>
+        <p class="practice-rights-note"><a href="/offline-practice.html">Open saved offline practice</a></p>
+    @endif
 
     @if($session->status === 'submitted')
         @php($gradedItems = $session->questions->filter(fn ($item) => $item->question->question_type === 'single_choice' && $item->response?->is_correct !== null))

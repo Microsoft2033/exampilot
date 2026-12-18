@@ -102,7 +102,17 @@ final class PracticeSessionService
 
     public function submit(PracticeSession $session, array $answers): PracticeSession
     {
-        return DB::transaction(function () use ($session, $answers): PracticeSession {
+        return $this->submitResponses($session, $answers, false);
+    }
+
+    public function submitOffline(PracticeSession $session, array $answers): PracticeSession
+    {
+        return $this->submitResponses($session, $answers, true);
+    }
+
+    private function submitResponses(PracticeSession $session, array $answers, bool $requireOfflineRights): PracticeSession
+    {
+        return DB::transaction(function () use ($session, $answers, $requireOfflineRights): PracticeSession {
             $session = PracticeSession::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($session->status !== 'in_progress') {
                 throw ValidationException::withMessages(['session' => 'This practice session has already been submitted.']);
@@ -114,6 +124,9 @@ final class PracticeSessionService
                 $currentSource = $item->version->source;
                 if ($question->status !== 'published' || $question->current_version_id !== $item->question_version_id || ! $currentSource?->allows('display') || ! $currentSource?->allows('practice')) {
                     throw ValidationException::withMessages(['session' => 'Question rights or publication changed during this session. Please return to practice and start a new set.']);
+                }
+                if ($requireOfflineRights && ($question->question_type !== 'single_choice' || ! $currentSource?->allows('offline'))) {
+                    throw ValidationException::withMessages(['session' => 'Offline-use rights for this practice set are no longer available. Please reconnect and start a new set.']);
                 }
 
                 $submitted = $answers[(string) $item->id] ?? $answers[$item->id] ?? null;

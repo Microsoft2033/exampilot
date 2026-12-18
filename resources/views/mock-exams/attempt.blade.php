@@ -20,24 +20,27 @@
         @foreach($questions as $index => $question)
             <article class="panel practice-question-card external-attempt-card">
                 <div class="practice-question-heading"><span>Question {{ $index + 1 }}</span></div>
-                @if($question['passage'])<div class="external-question-passage">{!! nl2br(e(strip_tags($question['passage']))) !!}</div>@endif
-                <p class="external-attempt-stem">{!! nl2br(e(strip_tags($question['stem']))) !!}</p>
+                @if($question['passage'])<div class="external-question-passage">{{ \App\Support\QuestionTextFormatter::format($question['passage']) }}</div>@endif
+                <div class="external-attempt-stem">{{ \App\Support\QuestionTextFormatter::format($question['stem']) }}</div>
                 @if($question['image_url'])<img class="external-question-image" src="{{ $question['image_url'] }}" alt="Question illustration" loading="lazy">@endif
-                <div class="practice-options">
-                    @foreach($question['options'] as $key => $option)
-                        @php($isAnswer = $submitted && $key === $question['correct_option'])
-                        @php($isSelectedWrong = $submitted && $key === $question['selected'] && ! $question['is_correct'])
-                        @if($submitted)
-                            <div class="practice-option {{ $isAnswer ? 'is-answer' : '' }} {{ $isSelectedWrong ? 'is-incorrect' : '' }}"><span class="practice-option-key">{{ $key }}</span><span>{!! nl2br(e(strip_tags($option))) !!}</span>@if($isAnswer)<strong>Verified answer</strong>@elseif($isSelectedWrong)<strong>Your answer</strong>@endif</div>
-                        @else
-                            <form method="POST" action="{{ route('mock-exams.attempts.answer', [$attemptId, $index]) }}" class="admin-form">@csrf
-                                <label class="practice-option"><input type="radio" name="option" value="{{ $key }}" @checked($question['selected'] === $key) onchange="this.form.requestSubmit()"><span class="practice-option-key">{{ $key }}</span><span>{!! nl2br(e(strip_tags($option))) !!}</span></label>
-                            </form>
-                        @endif
-                    @endforeach
-                </div>
-                @if($question['attribution'])<small class="external-attribution">@if($question['attribution_url'])<a href="{{ $question['attribution_url'] }}" target="_blank" rel="noopener noreferrer">{{ $question['attribution'] }}</a>@else{{ $question['attribution'] }}@endif</small>@endif
-                @if($submitted && filled($question['explanation']))<div class="practice-explanation"><strong>Explanation</strong><div>{{ strip_tags($question['explanation']) }}</div></div>@endif
+                @if($submitted)
+                    <div class="practice-options">
+                        @foreach($question['options'] as $key => $option)
+                            @php($isAnswer = $key === $question['correct_option'])
+                            @php($isSelectedWrong = $key === $question['selected'] && ! $question['is_correct'])
+                            <div class="practice-option {{ $isAnswer ? 'is-answer' : '' }} {{ $isSelectedWrong ? 'is-incorrect' : '' }}"><span class="practice-option-key">{{ $key }}</span><span>{{ \App\Support\QuestionTextFormatter::format($option) }}</span>@if($isAnswer)<strong>Verified answer</strong>@elseif($isSelectedWrong)<strong>Your answer</strong>@endif</div>
+                        @endforeach
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('mock-exams.attempts.answer', [$attemptId, $index]) }}" class="practice-options mock-answer-options">
+                        @csrf
+                        @foreach($question['options'] as $key => $option)
+                            <label class="practice-option"><input type="radio" name="option" value="{{ $key }}" @checked($question['selected'] === $key) onchange="this.form.requestSubmit()"><span class="practice-option-key">{{ $key }}</span><span>{{ \App\Support\QuestionTextFormatter::format($option) }}</span></label>
+                        @endforeach
+                    </form>
+                @endif
+                @if($question['attribution'] && ($question['attribution_url'] !== 'https://aloc.com.ng' || config('past_questions.providers.aloc.attribution_required', true)))<small class="external-attribution">@if($question['attribution_url'])<a href="{{ $question['attribution_url'] }}" target="_blank" rel="noopener noreferrer">{{ $question['attribution'] }}</a>@else{{ $question['attribution'] }}@endif</small>@endif
+                @if($submitted && filled($question['explanation']))<div class="practice-explanation"><strong>Explanation</strong><div>{{ \App\Support\QuestionTextFormatter::format($question['explanation']) }}</div></div>@endif
                 @if($submitted && ! $question['is_correct'] && ! $question['selected'])<p class="practice-unanswered">No answer selected. The verified answer is highlighted above.</p>@endif
             </article>
         @endforeach

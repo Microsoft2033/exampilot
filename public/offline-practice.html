@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#082f68">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <title>Offline practice · ExamPilot</title>
+    <style>
+        :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#173455;background:#f4f7fb}
+        body{max-width:54rem;margin:0 auto;padding:1.25rem}
+        header,section,article{margin-bottom:1rem;padding:1rem 1.2rem;border:1px solid #e1e9f2;border-radius:.8rem;background:#fff}
+        h1{margin:.2rem 0;color:#102e5b;font-size:1.5rem}
+        h2{color:#15345e;font-size:1.05rem}
+        p,small{color:#60758d;line-height:1.55}
+        button,a{display:inline-flex;align-items:center;min-height:2.4rem;margin:.25rem .4rem .25rem 0;padding:0 .9rem;border:0;border-radius:.5rem;background:#1762c7;color:#fff;font:inherit;font-size:.82rem;font-weight:700;text-decoration:none;cursor:pointer}
+        button.secondary{border:1px solid #b8cce4;background:#fff;color:#164e8a}
+        button:disabled{opacity:.55;cursor:not-allowed}
+        fieldset{margin:.8rem 0;padding:.8rem;border:1px solid #e1e9f2;border-radius:.65rem}
+        legend{padding:0 .3rem;color:#15345e;font-weight:700}
+        .option{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem 0;color:#334b67}
+        [role=status]{min-height:1.5rem;color:#164e8a}
+        .warning{padding:.75rem;border-radius:.5rem;background:#fff8e8;color:#704d0b}
+        [hidden]{display:none!important}
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Offline practice</h1>
+        <p>Saved practice sets stay on this device. Answers are not scored until the server verifies and syncs them.</p>
+        <p class="warning">Open saved practice in the same browser tab after signing in to the account that saved it. On a shared device, sign out to clear offline packs; sign-out is blocked if they cannot be cleared.</p>
+        <button type="button" data-pwa-install>Install app</button><a href="/">Back to ExamPilot</a>
+    </header>
+    <dialog class="pwa-install-dialog" data-pwa-install-dialog aria-labelledby="pwa-install-title">
+        <div class="pwa-install-dialog-content">
+            <h2 id="pwa-install-title">Install ExamPilot</h2>
+            <p data-pwa-install-instructions></p>
+            <ol data-pwa-install-steps></ol>
+            <div class="pwa-install-dialog-actions">
+                <button class="secondary" type="button" data-pwa-install-close>Not now</button>
+                <button type="button" data-pwa-install-retry hidden>Try install again</button>
+            </div>
+        </div>
+    </dialog>
+    <main data-offline-practice>
+        <p data-offline-status role="status" aria-live="polite">Loading saved practice sets…</p>
+        <section data-offline-pack-list aria-label="Saved practice sets"></section>
+        <section data-offline-pack-workspace aria-label="Offline question set" hidden></section>
+    </main>
+    <script src="/offline-store.js"></script>
+    <script src="/pwa-install.js"></script>
+    <script src="/offline-practice.js"></script>
+</body>
+</html>

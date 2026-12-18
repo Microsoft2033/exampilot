@@ -19,11 +19,17 @@ class StudentWorkspaceController
         $userId = $request->user()->id;
         $practiceSummary = PracticeResponse::query()
             ->whereHas('sessionQuestion.session', fn ($query) => $query->where('user_id', $userId)->where('status', 'submitted'))
+            ->whereNotNull('is_correct')
             ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) as correct_count')
             ->first();
         $completedSessionCount = PracticeSession::query()->where('user_id', $userId)->where('status', 'submitted')->count();
         $recentPracticeSessions = PracticeSession::query()->where('user_id', $userId)
             ->with(['examSubject.exam.examBody', 'examSubject.subject'])->latest()->limit(4)->get();
+        $activePracticeSession = PracticeSession::query()->where('user_id', $userId)
+            ->where('status', 'in_progress')
+            ->where('started_at', '>=', now()->subDays(14))
+            ->with(['examSubject.exam.examBody', 'examSubject.subject'])
+            ->latest('started_at')->latest('id')->first();
 
         return view('dashboard', [
             'examCount' => Exam::query()->where('status', 'active')->count(),
@@ -37,6 +43,7 @@ class StudentWorkspaceController
             'responseCount' => (int) ($practiceSummary->response_count ?? 0),
             'correctCount' => (int) ($practiceSummary->correct_count ?? 0),
             'recentPracticeSessions' => $recentPracticeSessions,
+            'activePracticeSession' => $activePracticeSession,
         ]);
     }
 
@@ -50,6 +57,7 @@ class StudentWorkspaceController
             $userId = $request->user()->id;
             $summary = PracticeResponse::query()
                 ->whereHas('sessionQuestion.session', fn ($query) => $query->where('user_id', $userId)->where('status', 'submitted'))
+                ->whereNotNull('is_correct')
                 ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN is_correct = 1 THEN 1 ELSE 0 END) as correct_count')
                 ->first();
             $sessions = PracticeSession::query()->where('user_id', $userId)
@@ -59,16 +67,81 @@ class StudentWorkspaceController
             $subjectProgress = DB::table('practice_responses as responses')
                 ->join('practice_session_questions as session_questions', 'session_questions.id', '=', 'responses.practice_session_question_id')
                 ->join('practice_sessions as sessions', 'sessions.id', '=', 'session_questions.practice_session_id')
-                ->join('questions', 'questions.id', '=', 'session_questions.question_id')
-                ->join('exam_subjects', 'exam_subjects.id', '=', 'questions.exam_subject_id')
+                ->join('exam_subjects', 'exam_subjects.id', '=', 'sessions.exam_subject_id')
                 ->join('subjects', 'subjects.id', '=', 'exam_subjects.subject_id')
                 ->join('exams', 'exams.id', '=', 'exam_subjects.exam_id')
                 ->join('exam_bodies', 'exam_bodies.id', '=', 'exams.exam_body_id')
                 ->where('sessions.user_id', $userId)->where('sessions.status', 'submitted')
+                ->whereNotNull('responses.is_correct')
                 ->groupBy('exam_subjects.id', 'subjects.name', 'exams.code', 'exam_bodies.code')
                 ->select('exam_subjects.id', 'subjects.name as subject_name', 'exams.code as exam_code', 'exam_bodies.code as body_code')
                 ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN responses.is_correct = 1 THEN 1 ELSE 0 END) as correct_count')
                 ->orderBy('subjects.name')->get();
+
+            $practiceExamProgress = DB::table('practice_responses as responses')
+                ->join('practice_session_questions as session_questions', 'session_questions.id', '=', 'responses.practice_session_question_id')
+                ->join('practice_sessions as sessions', 'sessions.id', '=', 'session_questions.practice_session_id')
+                ->join('exam_subjects', 'exam_subjects.id', '=', 'sessions.exam_subject_id')
+                ->where('sessions.user_id', $userId)->where('sessions.status', 'submitted')
+                ->whereNotNull('responses.is_correct')
+                ->groupBy('exam_subjects.exam_id')
+                ->select('exam_subjects.exam_id')
+                ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN responses.is_correct = 1 THEN 1 ELSE 0 END) as correct_count')
+                ->get()->keyBy('exam_id');
+
+            $mockExamProgress = DB::table('exam_attempt_responses as responses')
+                ->join('exam_attempt_questions as attempt_questions', 'attempt_questions.id', '=', 'responses.exam_attempt_question_id')
+                ->join('exam_attempts as attempts', 'attempts.id', '=', 'attempt_questions.exam_attempt_id')
+                ->join('exam_subjects', 'exam_subjects.id', '=', 'attempts.exam_subject_id')
+                ->where('attempts.user_id', $userId)->whereIn('attempts.status', ['submitted', 'auto_submitted'])
+                ->whereNotNull('responses.is_correct')
+                ->groupBy('exam_subjects.exam_id')
+                ->select('exam_subjects.exam_id')
+                ->selectRaw('COUNT(*) as response_count, SUM(CASE WHEN responses.is_correct = 1 THEN 1 ELSE 0 END) as correct_count, COUNT(DISTINCT attempts.id) as mock_exam_count')
+                ->get()->keyBy('exam_id');
+
+            $practicedSubjectCounts = DB::table('practice_sessions as sessions')
+                ->join('exam_subjects', 'exam_subjects.id', '=', 'sessions.exam_subject_id')
+                ->where('sessions.user_id', $userId)->where('sessions.status', 'submitted')
+                ->select('exam_subjects.exam_id', 'exam_subjects.subject_id')
+                ->distinct()->get();
+            $mockSubjectCounts = DB::table('exam_attempts as attempts')
+                ->join('exam_subjects', 'exam_subjects.id', '=', 'attempts.exam_subject_id')
+                ->where('attempts.user_id', $userId)->whereIn('attempts.status', ['submitted', 'auto_submitted'])
+                ->select('exam_subjects.exam_id', 'exam_subjects.subject_id')
+                ->distinct()->get();
+            $coveredSubjectCounts = $practicedSubjectCounts->concat($mockSubjectCounts)
+                ->groupBy('exam_id')
+                ->map(fn ($rows) => $rows->pluck('subject_id')->unique()->count());
+
+            $examReadiness = Exam::query()
+                ->where('status', 'active')
+                ->whereHas('examBody', fn ($query) => $query->where('status', 'active'))
+                ->with('examBody')->withCount('subjects')->orderBy('name')->get()
+                ->map(function (Exam $exam) use ($practiceExamProgress, $mockExamProgress, $coveredSubjectCounts): array {
+                    $practice = $practiceExamProgress->get($exam->id);
+                    $mock = $mockExamProgress->get($exam->id);
+                    $responseCount = (int) ($practice->response_count ?? 0) + (int) ($mock->response_count ?? 0);
+                    $correctCount = (int) ($practice->correct_count ?? 0) + (int) ($mock->correct_count ?? 0);
+                    $subjectCount = (int) $exam->subjects_count;
+                    $coveredSubjects = (int) ($coveredSubjectCounts->get($exam->id) ?? 0);
+                    $accuracy = $responseCount > 0 ? (int) round($correctCount / $responseCount * 100) : null;
+                    $coverage = $subjectCount > 0 ? (int) round(min($coveredSubjects, $subjectCount) / $subjectCount * 100) : 0;
+                    $readiness = $accuracy === null ? null : (int) round($accuracy * 0.7 + $coverage * 0.3);
+
+                    return [
+                        'exam' => $exam,
+                        'response_count' => $responseCount,
+                        'correct_count' => $correctCount,
+                        'accuracy' => $accuracy,
+                        'subject_count' => $subjectCount,
+                        'covered_subjects' => min($coveredSubjects, $subjectCount),
+                        'coverage' => $coverage,
+                        'mock_exam_count' => (int) ($mock->mock_exam_count ?? 0),
+                        'readiness' => $readiness,
+                        'confidence' => $responseCount >= 20 ? 'More data' : 'Early estimate',
+                    ];
+                });
 
             return view('workspace.progress', [
                 'responseCount' => (int) ($summary->response_count ?? 0),
@@ -76,6 +149,7 @@ class StudentWorkspaceController
                 'completedSessionCount' => PracticeSession::query()->where('user_id', $userId)->where('status', 'submitted')->count(),
                 'sessions' => $sessions,
                 'subjectProgress' => $subjectProgress,
+                'examReadiness' => $examReadiness,
             ]);
         }
 
@@ -89,7 +163,6 @@ class StudentWorkspaceController
 
         $sections = [
             'study-resources' => ['Study resources', 'Reviewed study notes and revision resources will be listed here.'],
-            'progress' => ['Progress', 'Your practice history and subject progress will appear here after you complete practice sessions.'],
         ];
 
         abort_unless(isset($sections[$section]), 404);

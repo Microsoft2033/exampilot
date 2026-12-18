@@ -8,6 +8,7 @@ use App\Models\QuestionOcrTask;
 use App\Models\AiRequestPayload;
 use App\Services\Ai\TopicTutorService;
 use App\Services\Quizzes\StudentQuizExpirationService;
+use App\Services\Questions\PastQuestionSearchCache;
 use Illuminate\Support\Facades\Storage;
 
 Artisan::command('about:exampilot', function () {
@@ -72,3 +73,12 @@ Artisan::command('quizzes:expire', function (StudentQuizExpirationService $quizz
 })->purpose('Close timed quizzes and score saved answers when time runs out');
 
 Schedule::command('quizzes:expire')->everyMinute()->withoutOverlapping();
+
+Artisan::command('past-questions:cache:prune', function (PastQuestionSearchCache $cache): int {
+    $count = $cache->prune();
+    $this->info("Removed {$count} expired or rights-disabled past-question search cache record(s).");
+
+    return 0;
+})->purpose('Delete expired past-question API cache entries and purge entries when caching rights are disabled');
+
+Schedule::command('past-questions:cache:prune')->everyMinute()->withoutOverlapping();

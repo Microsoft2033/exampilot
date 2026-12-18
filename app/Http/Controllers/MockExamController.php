@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 final class MockExamController
 {
-    public function index(Request $request, EntitlementService $entitlements): View
+    public function index(Request $request, EntitlementService $entitlements, PastQuestionProviderRegistry $providers): View
     {
         $providerDefinitions = config('past_questions.providers', []);
         $activeSourceCount = collect($providerDefinitions)->filter(static fn (array $definition): bool => (bool) ($definition['enabled'] ?? false)
@@ -25,8 +25,10 @@ final class MockExamController
         $canStartMockExam = $entitlements->allows($request->user(), 'mock_exams');
         $blueprints = \App\Models\MockExamBlueprint::query()->with('sections.examSubject.subject')
             ->where('status', 'published')->orderBy('name')->limit(20)->get();
+        $subjects = $providers->subjectCatalog();
+        $selectedSubject = filled(old('subject')) ? $this->normalizeSubject((string) old('subject')) : '';
 
-        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam', 'blueprints'));
+        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam', 'blueprints', 'subjects', 'selectedSubject'));
     }
 
     public function start(Request $request, PastQuestionProviderRegistry $providers, EntitlementService $entitlements): RedirectResponse
@@ -36,32 +38,54 @@ final class MockExamController
         }
 
         $data = $request->validate([
-            'exam_type' => ['required', 'string', 'in:jamb,waec,neco,post_utme,university'],
+            'exam_type' => ['required', 'string', 'in:jamb,waec,neco,post_utme,state'],
             'subject' => ['required', 'string', 'max:80'],
-            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'year' => ['nullable', 'integer', 'between:1990,2030'],
             'question_count' => ['required', 'integer', 'in:10,20,40'],
             'duration_minutes' => ['required', 'integer', 'in:30,60,90,120'],
         ]);
 
         $result = $providers->searchAll(new QuestionSearchCriteria(
             examType: $data['exam_type'],
-            subject: trim($data['subject']),
+            subject: $this->normalizeSubject($data['subject']),
             year: isset($data['year']) ? (int) $data['year'] : null,
             country: 'NG',
-            limit: min(50, (int) $data['question_count'] * 2),
+            limit: 15,
         ));
 
+        $providerIssues = count($result->errors);
+
         $questions = [];
-        foreach ($result->providers as $providerResult) {
-            foreach ($providerResult->questions as $question) {
-                if ($question instanceof ExternalQuestion && $question->correctOption !== null
-                    && array_key_exists($question->correctOption, $question->options)) {
-                    $questions[] = $question;
+        $cursorsByProvider = [];
+        foreach ($result->providers as $key => $providerResult) {
+            $questions = array_merge($questions, $this->scoredQuestions($providerResult->questions));
+            if ($providerResult->hasMore && $providerResult->nextCursor !== null) {
+                $cursorsByProvider[$key] = $providerResult->nextCursor;
+            }
+        }
+
+        // ALOC caps a single response at 15 questions, so follow opaque cursors
+        // until the paper is full or every enabled source is exhausted.
+        for ($page = 0; count($questions) < (int) $data['question_count'] * 2 && $cursorsByProvider !== [] && $page < 6; $page++) {
+            $followUp = $providers->searchAll(new QuestionSearchCriteria(
+                examType: $data['exam_type'],
+                subject: trim($data['subject']),
+                year: isset($data['year']) ? (int) $data['year'] : null,
+                country: 'NG',
+                limit: 15,
+            ), $cursorsByProvider);
+
+            $providerIssues += count($followUp->errors);
+            $cursorsByProvider = [];
+            foreach ($followUp->providers as $key => $providerResult) {
+                $questions = array_merge($questions, $this->scoredQuestions($providerResult->questions));
+                if ($providerResult->hasMore && $providerResult->nextCursor !== null) {
+                    $cursorsByProvider[$key] = $providerResult->nextCursor;
                 }
             }
         }
 
-        $questions = collect($questions)->shuffle()->take((int) $data['question_count'])->values()->all();
+        $questions = collect($questions)->unique(static fn (ExternalQuestion $question): string => $question->provider.':'.$question->externalId)->shuffle()->take((int) $data['question_count'])->values()->all();
         if (count($questions) < (int) $data['question_count']) {
             $message = $questions === []
                 ? 'The question providers did not return any questions with answer keys. Please try again later.'
@@ -84,7 +108,7 @@ final class MockExamController
             'deadline_at' => $startedAt->copy()->addMinutes((int) $data['duration_minutes'])->timestamp,
             'submitted' => false,
             'score' => null,
-            'provider_issues' => count($result->errors),
+            'provider_issues' => $providerIssues,
         ], now()->addMinutes((int) config('past_questions.external_attempt_cache_minutes', 120)));
 
         return redirect()->route('mock-exams.attempts.show', $attemptId);
@@ -183,6 +207,34 @@ final class MockExamController
         $data['score'] = ['correct' => $correct, 'total' => count($data['questions'])];
         Cache::put($this->cacheKey((int) $request->user()->id, $attempt), $data, now()->addMinutes((int) config('past_questions.external_attempt_cache_minutes', 120)));
         return $data;
+    }
+
+    /** @param list<mixed> $candidates
+     * @return list<ExternalQuestion>
+     */
+    private function scoredQuestions(array $candidates): array
+    {
+        $scored = [];
+        foreach ($candidates as $question) {
+            if ($question instanceof ExternalQuestion && $question->correctOption !== null
+                && array_key_exists($question->correctOption, $question->options)) {
+                $scored[] = $question;
+            }
+        }
+
+        return $scored;
+    }
+
+    private function normalizeSubject(string $subject): string
+    {
+        return match (Str::slug($subject)) {
+            'math', 'maths' => 'mathematics',
+            'english' => 'english-language',
+            'literature' => 'literature-in-english',
+            'crk' => 'crs',
+            'irs', 'irk' => 'islamic-religious-studies',
+            default => Str::slug($subject),
+        };
     }
 
     private function cacheKey(int $userId, string $attempt): string

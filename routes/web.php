@@ -26,12 +26,13 @@ use App\Http\Controllers\Admin\TopicController;
 use App\Http\Controllers\Admin\StaffAccessController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MockExamController;
+use App\Http\Controllers\OfflinePracticeController;
 use App\Http\Controllers\PracticeController;
-use App\Http\Controllers\QuestionBankSearchController;
 use App\Http\Controllers\QuestionReportController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\StudentWorkspaceController;
 use App\Http\Controllers\StudentQuizController;
+use App\Http\Controllers\SyllabusController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Models\User;
 use App\Support\AccountActivity;
@@ -70,6 +71,9 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
 
     Route::middleware(['verified', 'can:student.access'])->group(function (): void {
         Route::get('/dashboard', [StudentWorkspaceController::class, 'index'])->name('dashboard');
+        Route::get('/offline/csrf-token', [OfflinePracticeController::class, 'csrfToken'])->name('offline.csrf-token');
+        Route::get('/offline/practice-sessions/{session}/pack', [OfflinePracticeController::class, 'download'])->middleware('throttle:30,1')->name('offline.practice.pack');
+        Route::post('/offline/practice-sessions/{session}/sync', [OfflinePracticeController::class, 'sync'])->middleware('throttle:practice-submit')->name('offline.practice.sync');
         Route::get('/quizzes', [StudentQuizController::class, 'index'])->name('quizzes.index');
         Route::post('/quizzes', [StudentQuizController::class, 'store'])->middleware('throttle:ai-tutor')->name('quizzes.store');
         Route::get('/quizzes/invitations', [StudentQuizController::class, 'invitations'])->name('quizzes.invitations');
@@ -103,7 +107,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function (): void
             ->name('workspace.section');
         Route::get('/profile', [AuthController::class, 'profile'])->name('profile.edit');
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
-        Route::get('/practice', QuestionBankSearchController::class)->middleware('throttle:30,1')->name('practice.index');
+        Route::get('/practice', ExternalQuestionSearchController::class)->middleware('throttle:30,1')->name('practice.index');
+        Route::get('/syllabus', [SyllabusController::class, 'index'])->middleware('throttle:30,1')->name('syllabus.index');
         Route::post('/practice/attempts', [ExternalQuestionPracticeController::class, 'start'])->middleware('throttle:practice-start')->name('practice.attempts.start');
         Route::get('/practice/attempts/{attempt}', [ExternalQuestionPracticeController::class, 'show'])->name('practice.attempts.show');
         Route::post('/practice/attempts/{attempt}/submit', [ExternalQuestionPracticeController::class, 'submit'])->middleware('throttle:practice-submit')->name('practice.attempts.submit');
@@ -166,6 +171,7 @@ Route::middleware(['auth:admin', \App\Http\Middleware\AuthenticateAdminSession::
             Route::put('/products/{product}', [BillingCatalogController::class, 'update'])->name('products.update');
             Route::post('/products/{product}/entitlements', [BillingCatalogController::class, 'storeEntitlement'])->name('products.entitlements.store');
             Route::post('/products/{product}/prices', [BillingCatalogController::class, 'storePrice'])->name('products.prices.store');
+            Route::put('/products/{product}/prices/{price}', [BillingCatalogController::class, 'updatePrice'])->name('products.prices.update');
             Route::post('/products/{product}/publish', [BillingCatalogController::class, 'publish'])->name('products.publish');
             Route::post('/products/{product}/pause', [BillingCatalogController::class, 'pause'])->name('products.pause');
         });

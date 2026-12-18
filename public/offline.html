@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#082f68">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <title>You're offline · ExamPilot</title>
+    <style>
+        :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#173455;background:#f4f7fb}
+        body{min-height:100vh;display:grid;place-items:center;margin:0;padding:1.25rem}
+        main{max-width:28rem;padding:2rem;border:1px solid #e1e9f2;border-radius:1rem;background:#fff;box-shadow:0 12px 32px #17345512}
+        h1{margin:0 0 .65rem;color:#102e5b;font-size:1.5rem}
+        p{color:#60758d;line-height:1.6}
+        a{display:inline-flex;margin-top:.5rem;padding:.7rem 1rem;border-radius:.55rem;background:#1762c7;color:#fff;font-weight:700;text-decoration:none}
+        button{display:inline-flex;margin:.5rem .4rem .5rem 0;padding:.7rem 1rem;border:1px solid #b8cce4;border-radius:.55rem;background:#fff;color:#164e8a;font:inherit;font-weight:700;cursor:pointer}
+        dialog{max-width:28rem;border:1px solid #dce6f1;border-radius:1rem;background:#fff;color:#18365e;box-shadow:0 24px 70px #102a4350}
+        dialog::backdrop{background:#102a4370}
+        dialog p,dialog li{color:#60758d;line-height:1.55}
+        [hidden]{display:none!important}
+    </style>
+</head>
+<body>
+    <main>
+        <h1>You're offline</h1>
+        <p>ExamPilot couldn't reach the network. Sign-in, account pages, and practice results need a connection. Saved offline practice remains available on this device.</p>
+        <button type="button" data-pwa-install>Install app</button>
+        <a href="/offline-practice.html">Open saved offline practice</a>
+        <a href="/">Try again</a>
+    </main>
+    <dialog data-pwa-install-dialog aria-labelledby="pwa-install-title">
+        <h2 id="pwa-install-title">Install ExamPilot</h2>
+        <p data-pwa-install-instructions></p>
+        <ol data-pwa-install-steps></ol>
+        <button type="button" data-pwa-install-close>Not now</button>
+        <button type="button" data-pwa-install-retry hidden>Try install again</button>
+    </dialog>
+    <script src="/pwa-install.js"></script>
+</body>
+</html>

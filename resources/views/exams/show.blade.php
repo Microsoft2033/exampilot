@@ -1,4 +1,4 @@
-@extends('layouts.workspace')
+@extends('layouts.app')
 
 @section('title', $examBody->code.' '.$exam->code)
 
@@ -23,23 +23,27 @@
                     @foreach ($examSubjects as $examSubject)
                         @php($subject = $examSubject->subject)
                         <article class="subject-card">
-                            <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject->name, 0, 1)) }}</span>
-                            <h3>{{ $subject->name }}</h3>
-                            <p>{{ $subject->description }}</p>
+                            <div class="subject-card-heading">
+                                <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject->name, 0, 1)) }}</span>
+                                <div><h3>{{ $subject->name }}</h3><p>{{ $subject->description }}</p></div>
+                            </div>
                             @php($practiceExamType = match (strtolower($examBody->code)) { 'jamb', 'utme' => 'jamb', 'waec', 'wassce' => 'waec', 'neco' => 'neco', default => null })
                             <a class="subject-status" href="{{ route('practice.index', array_filter(['exam_type' => $practiceExamType, 'subject' => $subject->name])) }}">Browse available practice</a>
-                            <form method="POST" action="{{ route('practice.sessions.start') }}" class="catalogue-practice-form">
+                            <form method="POST" action="{{ route('practice.sessions.start') }}" class="catalogue-practice-form" aria-label="Start {{ $subject->name }} practice">
                                 @csrf
                                 <input type="hidden" name="exam_subject_id" value="{{ $examSubject->id }}">
-                                <label>Question type<select name="question_type"><option value="single_choice">Objective</option>@if(strtoupper($examBody->code) !== 'JAMB')<option value="theory">Theory</option>@endif</select></label>
-                                <label>Questions<select name="question_count">@foreach([5, 10, 20, 40] as $count)<option value="{{ $count }}">{{ $count }}</option>@endforeach</select></label>
-                                <button class="admin-outline-button" type="submit">Start ExamPilot practice</button>
+                                <p class="catalogue-practice-title">Build a practice set</p>
+                                <div class="catalogue-practice-fields">
+                                    <label>Question type<select name="question_type"><option value="single_choice">Objective</option>@if(strtoupper($examBody->code) !== 'JAMB')<option value="theory">Theory</option>@endif</select></label>
+                                    <label>Number of questions<select name="question_count">@foreach([5, 10, 20, 40] as $count)<option value="{{ $count }}">{{ $count }}</option>@endforeach</select></label>
+                                </div>
+                                <button class="primary-button" type="submit">Start practice</button>
                             </form>
                         </article>
                     @endforeach
                 </div>
             @endif
-            <div class="rights-note"><strong>Question availability depends on connected sources</strong><span>Available subjects and years may vary by examination.</span></div>
+            <!-- <div class="rights-note"><strong>Question availability depends on connected sources</strong><span>Available subjects and years may vary by examination.</span></div> -->
         </div>
     </section>
 @endsection

@@ -18,7 +18,7 @@
     </section>
 
     <section class="panel admin-panel" style="margin-top:1.25rem">
-        <div class="panel-heading"><div><h2>Plans and packages</h2><p>Checkout is available only for plans with an active, configured price. Access is granted after server-side payment verification.</p></div></div>
+        <div class="panel-heading"><div><h2>Plans and packages</h2><p>Study Passes and AI credit packs are one-time purchases; Study Pass access does not renew automatically. Checkout is available only for plans with an active, configured price. Access is granted after server-side payment verification.</p></div></div>
         @forelse($products as $product)
             <article class="practice-search-result">
                 <div class="practice-search-meta"><strong>{{ $product->name }}</strong><span>{{ ucfirst($product->product_type) }}</span></div>

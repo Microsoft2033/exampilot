@@ -17,6 +17,8 @@ final class ExternalQuestionPracticeController
     {
         $data = $request->validate([
             'search_id' => ['required', 'uuid'],
+            'answers' => ['nullable', 'array'],
+            'answers.*' => ['nullable', 'string', 'max:8'],
         ]);
 
         $userId = (int) $request->user()->id;
@@ -26,16 +28,36 @@ final class ExternalQuestionPracticeController
         }
 
         $questions = [];
+        $attemptAnswers = [];
+        $submittedAnswers = $data['answers'] ?? [];
+        $searchQuestionIndex = 0;
         foreach ($search['providers'] ?? [] as $providerResult) {
             if (! $providerResult instanceof ProviderFetchResult) {
                 continue;
             }
-            array_push($questions, ...array_filter(
-                $providerResult->questions,
-                static fn (mixed $question): bool => $question instanceof ExternalQuestion
-                    && $question->correctOption !== null
-                    && array_key_exists($question->correctOption, $question->options),
-            ));
+            foreach ($providerResult->questions as $question) {
+                if (! $question instanceof ExternalQuestion) {
+                    continue;
+                }
+
+                $isGradable = $question->correctOption !== null
+                    && array_key_exists($question->correctOption, $question->options);
+                if ($isGradable) {
+                    $submittedAnswer = $submittedAnswers[$searchQuestionIndex] ?? null;
+                    $selected = filled($submittedAnswer) ? Str::upper(trim($submittedAnswer)) : null;
+                    if ($selected !== null && ! array_key_exists($selected, $question->options)) {
+                        throw ValidationException::withMessages([
+                            "answers.{$searchQuestionIndex}" => 'Choose one of the listed answer options.',
+                        ]);
+                    }
+
+                    $attemptIndex = count($questions);
+                    $questions[] = $question;
+                    $attemptAnswers[$attemptIndex] = $selected;
+                }
+
+                $searchQuestionIndex++;
+            }
         }
         $questions = array_values($questions);
 
@@ -51,7 +73,7 @@ final class ExternalQuestionPracticeController
             'user_id' => $userId,
             'questions' => $questions,
             'submitted' => false,
-            'answers' => [],
+            'answers' => $attemptAnswers,
             'score' => null,
             'results' => [],
         ], now()->addMinutes((int) config('past_questions.external_attempt_cache_minutes', 120)));

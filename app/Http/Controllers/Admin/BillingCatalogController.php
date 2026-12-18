@@ -109,6 +109,53 @@ final class BillingCatalogController
         return redirect()->route('admin.billing.catalog')->with('success', 'Price added. It will not appear to learners until this draft plan is published.');
     }
 
+    public function updatePrice(Request $request, Product $product, ProductPrice $price): RedirectResponse
+    {
+        abort_unless((int) $price->product_id === (int) $product->id, 404);
+        abort_unless($price->is_active, 404);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'max:100000000'],
+            'billing_interval' => ['nullable', Rule::in(['day', 'week', 'month', 'year'])],
+            'interval_count' => ['nullable', 'integer', 'between:1,99'],
+        ]);
+        if ($product->product_type === 'subscription' && blank($data['billing_interval'] ?? null)) {
+            return back()->withInput()->withErrors(['billing_interval' => 'Choose a billing period for a subscription.']);
+        }
+        if ($product->product_type !== 'subscription' && filled($data['billing_interval'] ?? null)) {
+            return back()->withInput()->withErrors(['billing_interval' => 'Only subscription plans can use a recurring billing period.']);
+        }
+
+        $replacement = DB::transaction(function () use ($product, $price, $data): ProductPrice {
+            $lockedPrice = ProductPrice::query()->whereKey($price->id)->lockForUpdate()->firstOrFail();
+            $attributes = [
+                'amount' => $data['amount'],
+                'billing_interval' => $data['billing_interval'] ?? null,
+                'interval_count' => filled($data['billing_interval'] ?? null) ? (int) ($data['interval_count'] ?: 1) : null,
+            ];
+            $newPrice = $product->prices()->create([
+                ...$attributes,
+                'currency' => $lockedPrice->currency,
+                'is_active' => true,
+                'effective_from' => now(),
+            ]);
+            $lockedPrice->forceFill(['is_active' => false, 'effective_until' => now()])->save();
+
+            return $newPrice;
+        });
+
+        app(AccountActivity::class)->audit($request, 'billing_product.price_updated', $request->user(), Product::class, $product->id, [
+            'price_id' => $replacement->id,
+            'replaced_price_id' => $price->id,
+            'currency' => $replacement->currency,
+            'amount' => $replacement->amount,
+            'billing_interval' => $replacement->billing_interval,
+            'interval_count' => $replacement->interval_count,
+        ]);
+
+        return redirect()->route('admin.billing.catalog')->with('success', 'Price updated. Terms attached to existing orders remain unchanged.');
+    }
+
     public function publish(Request $request, Product $product): RedirectResponse
     {
         $hasPrice = $product->prices()->where('is_active', true)->where('currency', 'NGN')->where('amount', '>', 0)

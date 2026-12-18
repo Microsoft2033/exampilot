@@ -26,20 +26,28 @@
         @foreach($attempt->questions as $item)
             @php($version = $item->version)
             @php($submitted = $attempt->status !== 'in_progress')
+            @php($answerKey = $submitted ? $version->answerKeys->first(fn ($candidate) => $candidate->verification_status === 'verified' && ($candidate->source ?? $version->source)?->allows('answer_key')) : null)
+            @php($correctOption = $answerKey?->answer_payload['option'] ?? null)
+            @php($selectedOption = $item->response?->response_payload['option'] ?? null)
             <article class="panel practice-question-card" id="question-{{ $item->position }}">
                 <div class="practice-question-heading"><span>Question {{ $item->position }}</span>@if($item->response?->flagged_for_review)<strong>Flagged</strong>@endif</div>
-                <p>{!! nl2br(e($version->stem)) !!}</p>
-                <div class="practice-options">
-                    @foreach($version->options->sortBy('sort_order') as $option)
-                        @if($submitted)
-                            <div class="practice-option {{ $item->response?->is_correct && ($item->response?->response_payload['option'] ?? null) === $option->option_key ? 'is-answer' : '' }}"><span class="practice-option-key">{{ $option->option_key }}</span><span>{{ $option->option_text }}</span></div>
-                        @else
-                            <form method="POST" action="{{ route('local-mock-exams.answer', [$attempt->public_id, $item->id]) }}">@csrf
-                                <label class="practice-option"><input type="radio" name="option" value="{{ $option->option_key }}" @checked(($item->response?->response_payload['option'] ?? null) === $option->option_key) onchange="this.form.requestSubmit()"><span class="practice-option-key">{{ $option->option_key }}</span><span>{{ $option->option_text }}</span></label>
-                            </form>
-                        @endif
-                    @endforeach
-                </div>
+                <div class="external-attempt-stem">{{ \App\Support\QuestionTextFormatter::format($version->stem) }}</div>
+                @if($submitted)
+                    <div class="practice-options">
+                        @foreach($version->options->sortBy('sort_order') as $option)
+                            @php($isAnswer = $correctOption === $option->option_key)
+                            @php($isSelectedWrong = $selectedOption === $option->option_key && ! $item->response?->is_correct)
+                            <div class="practice-option {{ $isAnswer ? 'is-answer' : '' }} {{ $isSelectedWrong ? 'is-incorrect' : '' }}"><span class="practice-option-key">{{ $option->option_key }}</span><span>{{ \App\Support\QuestionTextFormatter::format($option->option_text) }}</span>@if($isAnswer)<strong>Verified answer</strong>@elseif($isSelectedWrong)<strong>Your answer</strong>@endif</div>
+                        @endforeach
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('local-mock-exams.answer', [$attempt->public_id, $item->id]) }}" class="practice-options mock-answer-options">
+                        @csrf
+                        @foreach($version->options->sortBy('sort_order') as $option)
+                            <label class="practice-option"><input type="radio" name="option" value="{{ $option->option_key }}" @checked(($item->response?->response_payload['option'] ?? null) === $option->option_key) onchange="this.form.requestSubmit()"><span class="practice-option-key">{{ $option->option_key }}</span><span>{{ \App\Support\QuestionTextFormatter::format($option->option_text) }}</span></label>
+                        @endforeach
+                    </form>
+                @endif
                 @if(!$submitted)
                     <form method="POST" action="{{ route('local-mock-exams.answer', [$attempt->public_id, $item->id]) }}">@csrf<input type="hidden" name="option" value="{{ $item->response?->response_payload['option'] ?? '' }}"><input type="hidden" name="flag" value="{{ $item->response?->flagged_for_review ? '0' : '1' }}"><button class="secondary-button" type="submit">{{ $item->response?->flagged_for_review ? 'Unflag' : 'Flag for review' }}</button></form>
                 @endif

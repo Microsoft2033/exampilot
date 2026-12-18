@@ -13,5 +13,6 @@ class DatabaseSeeder extends Seeder
         $this->call(AdditionalExamCatalogSeeder::class);
         $this->call(ExamSubjectCatalogueSeeder::class);
         $this->call(ExamPilotOriginalQuestionsSeeder::class);
+        $this->call(ExamPilotPricingSeeder::class);
     }
 }

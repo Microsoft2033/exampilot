@@ -19,5 +19,5 @@
         <button class="auth-submit" type="submit">Sign in </button>
     </form>
     <p class="auth-switch">New to ExamPilot? <a href="{{ route('register') }}">Create an account</a></p>
-    <p class="auth-switch">ExamPilot staff? <a href="{{ route('admin.login') }}">Administrator sign in</a></p>
+    <!-- <p class="auth-switch">ExamPilot staff? <a href="{{ route('admin.login') }}">Administrator sign in</a></p> -->
 @endsection

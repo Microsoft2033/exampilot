@@ -324,6 +324,8 @@ Core entities:
 
 Do not store all offline response data in a single opaque field if it prevents validation, querying, or reliable recovery. Define a versioned payload format and strict server-side validation.
 
+The initial offline practice flow starts from an existing, authenticated practice session. Only local single-choice questions whose current source explicitly allows display, practice, and offline use, and which have a currently verified answer key, may be packaged. Packs are versioned, expire 14 days after session start, and omit answer keys. The service worker caches only the offline shell and public static assets; it never caches navigation responses or API responses. Packs and draft answers are stored in IndexedDB and cleared at sign-out or when a different account is detected. Synchronization requires the owning signed-in student, rechecks publication, question version, answer-key, and offline rights, then scores on the server. A unique client operation ID and payload hash make retries idempotent and changed-payload retries conflict rather than duplicate results. External-provider questions and theory questions are not included in this initial offline flow.
+
 ### 5.8 Audit and operations
 
 Core entities:

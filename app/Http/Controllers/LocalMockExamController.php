@@ -47,7 +47,7 @@ final class LocalMockExamController
     {
         $record = $this->ownedAttempt($request, $attempt);
         $record = app(MockExamService::class)->expireIfDue($record);
-        $record->load(['questions.version.options', 'questions.response', 'examSubject.subject']);
+        $record->load(['questions.version.options', 'questions.version.source', 'questions.version.answerKeys.source', 'questions.response', 'examSubject.subject']);
 
         return view('mock-exams.local-attempt', ['attempt' => $record]);
     }

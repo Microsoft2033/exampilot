@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Contracts\PastQuestionProvider;
 use App\Models\User;
 use App\Services\Questions\PastQuestionProviderRegistry;
+use App\Services\Questions\PastQuestionSearchCache;
 use App\Services\Ai\AiTutorProviderRegistry;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Event;
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PastQuestionProviderRegistry::class, fn ($app): PastQuestionProviderRegistry =>
-            new PastQuestionProviderRegistry($app, config('past_questions.providers', [])));
+            new PastQuestionProviderRegistry($app, config('past_questions.providers', []), $app->make(PastQuestionSearchCache::class)));
         $this->app->singleton(AiTutorProviderRegistry::class, fn ($app): AiTutorProviderRegistry =>
             new AiTutorProviderRegistry($app, config('ai.providers', [])));
         $this->app->bind(PastQuestionProvider::class, fn ($app): PastQuestionProvider =>
@@ -28,11 +30,14 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Paginator::defaultView('vendor.pagination.exampilot');
+        Paginator::defaultSimpleView('vendor.pagination.exampilot');
+
         Event::listen(function (\SocialiteProviders\Manager\SocialiteWasCalled $event): void {
             $event->extendSocialite('apple', \SocialiteProviders\Apple\Provider::class);
         });
 
-        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review', 'billing.catalog.manage', 'ai.usage.view', 'ai.credits.adjust', 'audit.logs.view', 'platform.alerts.view', 'staff.access', 'staff.manage'] as $ability) {
+        foreach (['content.sources.manage', 'content.questions.manage', 'content.sources.review', 'content.questions.review', 'billing.catalog.manage', 'ai.usage.view', 'ai.credits.adjust', 'mock.blueprints.manage', 'audit.logs.view', 'platform.alerts.view', 'staff.access', 'staff.manage'] as $ability) {
             Gate::define($ability, fn (User $user): bool => $user->hasPermission($ability));
         }
         Gate::define('content.sources.access', fn (User $user): bool =>

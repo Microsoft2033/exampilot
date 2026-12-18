@@ -24,3 +24,12 @@
 <FilesMatch "(?i)(^\.|\.env(?:\..*)?$|\.(?:key|log|sql|sqlite|bak|backup|old|orig|save|swp|zip|tar|gz)$)">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_headers.c>
+    <Files "service-worker.js">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </Files>
+    <Files "manifest.webmanifest">
+        Header set Cache-Control "no-cache"
+    </Files>
+</IfModule>

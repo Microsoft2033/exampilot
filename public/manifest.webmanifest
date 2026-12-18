@@ -1,0 +1,19 @@
+{
+    "id": "/",
+    "name": "ExamPilot",
+    "short_name": "ExamPilot",
+    "description": "Prepare for examinations with focused practice and study tools.",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#f4f7fb",
+    "theme_color": "#082f68",
+    "icons": [
+        {
+            "src": "/images/pwa-icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}

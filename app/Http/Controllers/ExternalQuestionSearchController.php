@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\DataTransferObjects\ExternalQuestion;
 use App\DataTransferObjects\QuestionSearchCriteria;
 use App\Services\Questions\PastQuestionProviderRegistry;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -14,10 +15,18 @@ final class ExternalQuestionSearchController
 {
     public function __invoke(Request $request, PastQuestionProviderRegistry $providers): View
     {
+        $subjects = $providers->subjectCatalog();
+        $requestedExamType = is_string($request->input('exam_type')) ? strtolower($request->input('exam_type')) : null;
+        $availableSubjects = $this->availableSubjects($subjects, $requestedExamType);
+        $subjectInput = $request->input('subject');
+        if (is_string($subjectInput) && filled($subjectInput)) {
+            $request->merge(['subject' => $this->canonicalSubject($subjectInput, $subjects)]);
+        }
+
         $data = $request->validate([
-            'exam_type' => ['nullable', 'string', 'in:jamb,waec,neco,post_utme,university'],
-            'subject' => ['nullable', 'string', 'max:80'],
-            'year' => ['nullable', 'integer', 'between:1900,2100'],
+            'exam_type' => ['nullable', 'string', 'in:jamb,waec,neco,post_utme,state'],
+            'subject' => ['nullable', 'string', 'max:80', Rule::in(array_column($availableSubjects, 'name'))],
+            'year' => ['nullable', 'integer', 'between:1990,2030'],
         ]);
 
         $hasSearch = filled($data['exam_type'] ?? null)
@@ -28,12 +37,33 @@ final class ExternalQuestionSearchController
         if ($hasSearch) {
             $criteria = new QuestionSearchCriteria(
                 examType: $data['exam_type'] ?? null,
-                subject: isset($data['subject']) ? trim($data['subject']) : null,
+                subject: $data['subject'] ?? null,
                 year: isset($data['year']) ? (int) $data['year'] : null,
                 country: 'NG',
                 limit: 20,
             );
-            $results = $providers->searchAll($criteria);
+            $results = $providers->searchAllPages($criteria);
+
+            $providerQuestionCounts = [];
+            foreach ($results->providers as $providerKey => $providerResult) {
+                $providerQuestionCounts[$providerKey] = count($providerResult->questions);
+            }
+
+            if (count($results->errors) > 0 || array_sum($providerQuestionCounts) === 0) {
+                $alocDefinition = config('past_questions.providers.aloc', []);
+                Log::warning('External question search returned no usable questions.', [
+                    'exam_type' => $criteria->examType,
+                    'subject' => $criteria->subject,
+                    'year' => $criteria->year,
+                    'provider_errors' => $results->errors,
+                    'provider_question_counts' => $providerQuestionCounts,
+                    'registry_enabled_keys' => $providers->enabledKeys(),
+                    'aloc_enabled' => (bool) ($alocDefinition['enabled'] ?? false),
+                    'aloc_rights_approved' => (bool) ($alocDefinition['rights_approved'] ?? false),
+                    'aloc_key_present' => filled($alocDefinition['api_key'] ?? null),
+                    'aloc_base_url' => $alocDefinition['base_url'] ?? null,
+                ]);
+            }
         }
 
         $providerDefinitions = config('past_questions.providers', []);
@@ -60,6 +90,8 @@ final class ExternalQuestionSearchController
                     $questions[] = [
                         'stem' => $question->stem,
                         'options' => $question->options,
+                        'gradable' => $question->correctOption !== null
+                            && array_key_exists($question->correctOption, $question->options),
                         'exam_type' => $question->examType,
                         'subject' => $question->subject,
                         'year' => $question->year,
@@ -83,6 +115,7 @@ final class ExternalQuestionSearchController
         return view('practice.external', [
             'examType' => $data['exam_type'] ?? '',
             'subject' => $data['subject'] ?? '',
+            'subjects' => $subjects,
             'year' => $data['year'] ?? '',
             'hasSearch' => $hasSearch,
             'searchId' => $searchId,
@@ -96,5 +129,44 @@ final class ExternalQuestionSearchController
     private function searchCacheKey(int $userId, string $searchId): string
     {
         return "external-question-search:{$userId}:{$searchId}";
+    }
+
+    private function canonicalSubject(string $subject, array $subjects): string
+    {
+        $value = Str::lower(trim($subject));
+        foreach ($subjects as $candidate) {
+            if (($candidate['name'] ?? null) === $value) {
+                return $value;
+            }
+            foreach ($candidate['aliases'] ?? [] as $alias) {
+                if (is_string($alias) && Str::slug($alias) === Str::slug($value)) {
+                    return (string) $candidate['name'];
+                }
+            }
+        }
+
+        $normalized = Str::slug($subject);
+
+        return match ($normalized) {
+            'math', 'maths' => 'mathematics',
+            'english' => 'english-language',
+            'literature' => 'literature-in-english',
+            'crs' => 'christian-religious-studies',
+            'irs', 'irk' => 'islamic-religious-studies',
+            default => $normalized,
+        };
+    }
+
+    /** @param list<array{name: string, display_name: string, aliases: list<string>, exam_types: list<string>}> $subjects
+     * @return list<array{name: string, display_name: string, aliases: list<string>, exam_types: list<string>}>
+     */
+    private function availableSubjects(array $subjects, ?string $examType): array
+    {
+        if ($examType === null || $examType === '') {
+            return $subjects;
+        }
+
+        return array_values(array_filter($subjects, static fn (array $subject): bool => ($subject['exam_types'] ?? []) === []
+            || in_array($examType, $subject['exam_types'], true)));
     }
 }

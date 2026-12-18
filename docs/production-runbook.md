@@ -9,7 +9,7 @@ Use [the staff access lifecycle procedure](admin-access-review.md) for administr
 - Choose the initial exam bodies, subjects, and the minimum rights-cleared question coverage for launch. The starter seeder supplies catalogue metadata only.
 - Confirm the production host's PHP 8.3+ extensions, MySQL version, public web root, private storage location, cron availability, outbound HTTPS, and worker support. Local use of `/up` does not validate the production host.
 - Configure a production mail transport and verify address delivery, SPF, DKIM, and DMARC for the sending domain.
-- Keep ALOC disabled until the production base URL, paid/commercial plan, applicable content rights, attribution obligations, and supported answer/scoring workflow are confirmed. The current adapter is server-side only; the student practice flow uses ExamPilot's reviewed local question bank.
+- Keep ALOC disabled until the production base URL, paid/commercial plan, applicable content rights, attribution obligations, and supported answer/scoring workflow are confirmed. Both adapters are server-side only; learner past-question search, timed mock exams, and syllabus outlines are served from enabled, rights-approved API providers, while the local question bank remains for authorized content-management review only.
 - Publish the privacy notice, terms, content takedown process, and retention/deletion periods before accepting real student data.
 - Provide an off-host encrypted backup destination and perform a restore rehearsal before launch.
 - Test first-time TOTP enrollment, authenticator sign-in, one-time recovery-code use, and recovery-code replacement in staging before enabling admin accounts.
@@ -31,7 +31,7 @@ npm ci
 npm run build
 ```
 
-`/up` is Laravel's health endpoint. Practice cleanup runs hourly; pending Paystack payment reconciliation and expired OCR result cleanup run every ten minutes. Production cron must run Laravel's scheduler once per minute:
+`/up` is Laravel's health endpoint. Practice cleanup runs hourly; pending Paystack payment reconciliation and expired OCR result cleanup run every ten minutes. Expired ALOC response-cache rows are pruned every minute, and ALOC cache rows are purged when caching rights or the cache feature flag are disabled. Production cron must run Laravel's scheduler once per minute:
 
 ```cron
 * * * * * cd /path/to/current && php artisan schedule:run >> /dev/null 2>&1

@@ -92,5 +92,5 @@
         @endforelse
         @if($questions->hasPages())<div class="admin-pagination">{{ $questions->links() }}</div>@endif
     </section>
-    <p class="practice-rights-note">Search results come from ExamPilot's local question bank. External providers are not queried.</p>
+    <!-- <p class="practice-rights-note">Search results come from ExamPilot's local question bank. External providers are not queried.</p> -->
 @endsection

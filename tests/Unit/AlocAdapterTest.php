@@ -15,6 +15,7 @@ class AlocAdapterTest extends TestCase
     {
         config([
             'past_questions.providers.aloc.enabled' => true,
+            'past_questions.providers.aloc.rights_approved' => true,
             'past_questions.providers.aloc.api_key' => 'test-secret-key',
             'past_questions.providers.aloc.base_url' => 'https://aloc.example.test/api/v1',
         ]);
@@ -48,7 +49,7 @@ class AlocAdapterTest extends TestCase
         $this->assertTrue($result->hasMore);
         $this->assertSame(999, $result->creditsRemaining);
         Http::assertSent(fn (Request $request): bool =>
-            $request->url() === 'https://aloc.example.test/api/v1/questions?examType=JAMB&subject=Mathematics&year=2024&country=NG&limit=10&cursor=cursor-current'
+            $request->url() === 'https://aloc.example.test/api/v1/questions?examType=JAMB&subject=Mathematics&year=2024&limit=10&cursor=cursor-current'
             && $request->hasHeader('X-API-Key', 'test-secret-key')
         );
     }
@@ -69,5 +70,61 @@ class AlocAdapterTest extends TestCase
         }
 
         Http::assertNothingSent();
+    }
+
+    public function test_search_clamps_limit_to_aloc_maximum_page_size(): void
+    {
+        config([
+            'past_questions.providers.aloc.enabled' => true,
+            'past_questions.providers.aloc.rights_approved' => true,
+            'past_questions.providers.aloc.api_key' => 'test-secret-key',
+            'past_questions.providers.aloc.base_url' => 'https://aloc.example.test/api/v1',
+        ]);
+        Http::fake([
+            'aloc.example.test/*' => Http::response([
+                'data' => [],
+                'pagination' => ['nextCursor' => null, 'hasMore' => false],
+                'meta' => [],
+            ]),
+        ]);
+
+        $result = (new AlocAdapter)->search(new QuestionSearchCriteria(
+            examType: 'jamb',
+            subject: 'Mathematics',
+            limit: 50,
+        ));
+
+        $this->assertCount(0, $result->questions);
+        $this->assertFalse($result->hasMore);
+        Http::assertSent(fn (Request $request): bool =>
+            $request->url() === 'https://aloc.example.test/api/v1/questions?examType=jamb&subject=Mathematics&limit=15'
+            && $request->hasHeader('X-API-Key', 'test-secret-key')
+        );
+    }
+
+    public function test_search_treats_aloc_no_coverage_as_an_empty_result(): void
+    {
+        config([
+            'past_questions.providers.aloc.enabled' => true,
+            'past_questions.providers.aloc.rights_approved' => true,
+            'past_questions.providers.aloc.api_key' => 'test-secret-key',
+            'past_questions.providers.aloc.base_url' => 'https://aloc.example.test/api/v1',
+        ]);
+        Http::fake([
+            'aloc.example.test/*' => Http::response([
+                'error' => 'not_found',
+                'message' => 'No questions found matching the requested filters.',
+            ], 404),
+        ]);
+
+        $result = (new AlocAdapter)->search(new QuestionSearchCriteria(
+            examType: 'waec',
+            subject: 'Mathematics',
+            year: 2018,
+        ));
+
+        $this->assertCount(0, $result->questions);
+        $this->assertFalse($result->hasMore);
+        $this->assertNull($result->nextCursor);
     }
 }

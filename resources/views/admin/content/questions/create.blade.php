@@ -14,7 +14,20 @@
             <div class="admin-field"><label for="paper_code">Paper or session <span>(optional)</span></label><input id="paper_code" name="paper_code" value="{{ old('paper_code') }}" maxlength="80">@error('paper_code')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field"><label for="question_number">Question number <span>(optional)</span></label><input id="question_number" name="question_number" value="{{ old('question_number') }}" maxlength="40">@error('question_number')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field"><label for="difficulty">Difficulty <span>(optional)</span></label><select id="difficulty" name="difficulty"><option value="">Unrated</option>@foreach (['easy', 'medium', 'hard'] as $difficulty)<option value="{{ $difficulty }}" @selected(old('difficulty') === $difficulty)>{{ ucfirst($difficulty) }}</option>@endforeach</select>@error('difficulty')<small class="field-error">{{ $message }}</small>@enderror</div>
-            <div class="admin-field"><label for="topic_ids">Syllabus topics <span>(optional, choose up to 10)</span></label><select id="topic_ids" name="topic_ids[]" multiple size="5">@foreach($topics as $topic)<option value="{{ $topic->id }}" @selected(in_array($topic->id, old('topic_ids', [])))>{{ $topic->subject->name }} · {{ $topic->name }}</option>@endforeach</select>@error('topic_ids')<small class="field-error">{{ $message }}</small>@enderror@error('topic_ids.*')<small class="field-error">{{ $message }}</small>@enderror</div>
+            <div class="admin-field">
+                <label for="topic_ids">Syllabus topics <span>(optional, choose up to 10)</span></label>
+                <select id="topic_ids" name="topic_ids[]" multiple size="5">
+                    @foreach ($topics as $topic)
+                        <option value="{{ $topic->id }}" @selected(in_array($topic->id, old('topic_ids', [])))>{{ $topic->subject->name }} · {{ $topic->name }}</option>
+                    @endforeach
+                </select>
+                @error('topic_ids')
+                    <small class="field-error">{{ $message }}</small>
+                @enderror
+                @error('topic_ids.*')
+                    <small class="field-error">{{ $message }}</small>
+                @enderror
+            </div>
             <div class="admin-field"><label for="marks">Marks <span>(optional)</span></label><input id="marks" name="marks" type="number" min="0" step="0.5" value="{{ old('marks') }}">@error('marks')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field admin-field-wide"><label for="stem">Question text</label><textarea id="stem" name="stem" rows="5" maxlength="20000" required>{{ old('stem') }}</textarea>@error('stem')<small class="field-error">{{ $message }}</small>@enderror</div>
             <div class="admin-field admin-field-wide"><label for="explanation">Editorial explanation <span>(optional, must be reviewed before students can see it)</span></label><textarea id="explanation" name="explanation" rows="4" maxlength="10000">{{ old('explanation') }}</textarea>@error('explanation')<small class="field-error">{{ $message }}</small>@enderror</div>

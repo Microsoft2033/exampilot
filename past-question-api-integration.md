@@ -1,6 +1,6 @@
 # ExamPilot — ALOC Past Question API Integration
 
-**Status:** ALOC and SdashAPI adapters plus the multi-provider registry are implemented; student-facing federated search and import workflow are not yet enabled
+**Status:** ALOC serves live past-question search, mock-exam papers, and syllabus outlines to signed-in learners when enabled with approved rights; complete filtered search responses can use an opt-in 48-hour database cache where the provider plan permits it; permanent local-bank imports stay disabled pending rights confirmation
 **Goal:** Support multiple approved external examination-content providers through Laravel adapters, alongside ExamPilot's own licensed and authored question bank. ALOC and SdashAPI are the first adapters, not exclusive sources.
 **Stack:** Laravel, PHP, MySQL, Laravel HTTP client, queues and scheduled jobs.
 
@@ -28,7 +28,7 @@ Never call a vendor API directly from the student browser. Students should acces
 
 ## 2. Selected provider: ALOC Station
 
-Initial integration uses `GET /questions` at the configured ALOC API base, documented as `https://dev.aloc.com.ng/api/v1`. Send the key using `X-API-Key`. ALOC requires at least one of `subject`, `examType`, or `year`; supports a maximum page limit of 50; and uses opaque cursor pagination. The response envelope includes `data`, `pagination`, and `meta`.
+Initial integration uses `GET /questions` at the configured ALOC API base, documented as `https://dev.aloc.com.ng/api/v1`. Send the key using `X-API-Key`. ALOC requires at least one of `subject`, `examType`, or `year`; live responses reject `limit` above 15 with HTTP 400 (observed 2026-11-22) and use opaque cursor pagination. The response envelope includes `data`, `pagination`, and `meta`.
 
 ALOC documentation describes WAEC, JAMB/UTME, NECO, and POST-UTME coverage. This does not establish availability for a particular subject or year; measure coverage with permitted, filtered requests before promising it.
 
@@ -40,6 +40,8 @@ Official references:
 The docs currently show a `dev.aloc.com.ng` base URL while labeling it as the production base in endpoint documentation. Confirm the correct production URL, account tier, credits, quota, and rights directly with ALOC before enabling live production use.
 
 ALOC's published terms allow operational response caching for up to 48 hours, prohibit bulk cold mirroring and systematic crawling, and require an active paid plan for commercial delivery. The free sandbox is for non-commercial evaluation and requires visible ALOC attribution when serving retrieved questions. Do not persist full question content, publish it, serve it commercially, cache it, send it to AI, or package it offline unless the applicable ALOC plan and written rights permit that specific use. Never use ALOC content to train, fine-tune, distill, evaluate, or benchmark third-party AI models.
+
+ExamPilot can cache a complete, user-requested filtered search response in `past_question_search_caches` for up to 48 hours. The cache key includes provider, exam type, normalized subject, year, country, and request page size; subsequent matching searches reuse the stored questions without another ALOC request. Partial or failed cursor traversals are never cached. This is an operational response cache, not a permanent local-bank import. It is disabled by default and requires both `ALOC_DATABASE_CACHE_ENABLED=true` and `ALOC_DATABASE_CACHE_RIGHTS_APPROVED=true`; set these only while an active paid plan permits server caching. `ALOC_DATABASE_CACHE_HOURS` can lower the retention window but is capped at 48 hours. The scheduled `past-questions:cache:prune` command removes expired records and purges ALOC cache rows when caching rights or the feature flag are disabled. Run the application scheduler once per minute.
 
 ## 2.1 Additional adapter: SdashAPI
 
