@@ -44,7 +44,7 @@ class FirstReleaseOperationsTest extends TestCase
             ->assertSee('images/jamb.png')
             ->assertSee('images/waec.jpeg')
             ->assertSee('images/neco.jpeg')
-            ->assertSee('images/nabteb.jpeg');
+            ->assertDontSee('NABTEB');
 
         $this->get(route('login'))
             ->assertOk()
@@ -136,7 +136,6 @@ class FirstReleaseOperationsTest extends TestCase
             'JAMB' => 'jamb.png',
             'WAEC' => 'waec.jpeg',
             'NECO' => 'neco.jpeg',
-            'NABTEB' => 'nabteb.jpeg',
         ] as $code => $image) {
             $body = ExamBody::query()->create([
                 'name' => $code.' examination body',
@@ -157,7 +156,7 @@ class FirstReleaseOperationsTest extends TestCase
             ->assertSee('images/jamb.png')
             ->assertSee('images/waec.jpeg')
             ->assertSee('images/neco.jpeg')
-            ->assertSee('images/nabteb.jpeg');
+            ->assertDontSee('NABTEB');
     }
 
     public function test_offline_pack_includes_only_rights_approved_questions_without_answer_keys(): void

@@ -16,7 +16,7 @@
                 @endforeach
             </select></label>
             <div class="subject-picker">
-                <label>Search subjects<input type="search" data-subject-search placeholder="Type to find a subject" autocomplete="off"></label>
+                <!-- <label>Search subjects<input type="search" data-subject-search placeholder="Type to find a subject" autocomplete="off"></label> -->
                 <label>Subject<select name="subject" data-subject-select><option value="">Any subject</option>
                     @foreach($subjects as $subjectOption)
                         <option value="{{ $subjectOption['name'] }}" data-exam-types="{{ implode(',', $subjectOption['exam_types']) }}" data-search="{{ implode(' ', array_merge([$subjectOption['display_name'], $subjectOption['name']], $subjectOption['aliases'])) }}" @selected($subject === $subjectOption['name'])>{{ $subjectOption['display_name'] }}</option>
@@ -50,7 +50,7 @@
 
             @forelse($questions as $index => $question)
                 <article class="practice-search-result external-question-card">
-                    <div class="practice-question-heading"><span>Question {{ $index + 1 }} of {{ count($questions) }}</span></div>
+                    <div class="practice-question-heading"><span>Question {{ (($pageNumber - 1) * 20) + $index + 1 }}</span></div>
                     <div class="practice-search-meta">
                         @if($question['exam_type'])<span>{{ strtoupper(str_replace('_', ' ', $question['exam_type'])) }}</span>@endif
                         @if($question['subject'])<span>{{ $question['subject'] }}</span>@endif
@@ -81,7 +81,7 @@
                     @endif
                 </article>
             @empty
-                <div class="admin-empty"><strong>No questions are available for this exam, subject, and year</strong><span>ALOC coverage varies by exact combination. Check the <a href="https://www.aloc.com.ng/coverage" target="_blank" rel="noopener noreferrer">live ALOC coverage matrix</a> to find available subjects and years.</span></div>
+                <div class="admin-empty"><strong>No questions are available for this exam, subject, and year</strong><span>Coverage varies by exam, subject, and year. Try another combination.</span></div>
             @endforelse
 
             @if($gradableCount > 0)
@@ -90,6 +90,18 @@
                     <button class="primary-button" type="submit">Start practice</button>
                 </div>
                 </form>
+            @endif
+
+            @if($previousPageCursor !== null || $nextPageCursor !== null)
+                <nav class="external-question-pagination" aria-label="Past question pages">
+                    @if($previousPageCursor !== null)
+                        <a class="admin-outline-button" href="{{ route('practice.index', array_filter(['exam_type' => $examType, 'subject' => $subject, 'year' => $year, 'page_cursor' => $previousPageCursor], static fn ($value) => $value !== null && $value !== '')) }}">Previous page</a>
+                    @endif
+                    <span>Page {{ $pageNumber }}</span>
+                    @if($nextPageCursor !== null)
+                        <a class="admin-outline-button" href="{{ route('practice.index', array_filter(['exam_type' => $examType, 'subject' => $subject, 'year' => $year, 'page_cursor' => $nextPageCursor], static fn ($value) => $value !== null && $value !== '')) }}">Next page</a>
+                    @endif
+                </nav>
             @endif
         </section>
     @endif

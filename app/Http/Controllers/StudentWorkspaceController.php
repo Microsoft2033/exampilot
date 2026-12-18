@@ -6,7 +6,7 @@ use App\Models\Exam;
 use App\Models\ExamBody;
 use App\Models\PracticeResponse;
 use App\Models\PracticeSession;
-use App\Models\Subject;
+use App\Services\Questions\PastQuestionProviderRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ use Illuminate\View\View;
 
 class StudentWorkspaceController
 {
-    public function index(Request $request): View
+    public function index(Request $request, PastQuestionProviderRegistry $providers): View
     {
         $userId = $request->user()->id;
         $practiceSummary = PracticeResponse::query()
@@ -31,20 +31,52 @@ class StudentWorkspaceController
             ->with(['examSubject.exam.examBody', 'examSubject.subject'])
             ->latest('started_at')->latest('id')->first();
 
+        $providerSubjectCounts = [
+            'JAMB' => $this->countProviderSubjects($providers->subjectCatalog('jamb'), ['jamb', 'utme']),
+            'WAEC' => $this->countProviderSubjects($providers->subjectCatalog('waec'), ['waec', 'wassce']),
+            'NECO' => $this->countProviderSubjects($providers->subjectCatalog('neco'), ['neco']),
+        ];
+        $examBodies = ExamBody::query()
+            ->where('status', 'active')
+            ->with(['exams' => fn ($query) => $query->where('status', 'active')->withCount('subjects')])
+            ->orderBy('name')
+            ->get();
+
+        foreach ($examBodies as $examBody) {
+            foreach ($examBody->exams as $exam) {
+                $exam->provider_subjects_count = $providerSubjectCounts[strtoupper($examBody->code)] ?? 0;
+            }
+        }
+
         return view('dashboard', [
             'examCount' => Exam::query()->where('status', 'active')->count(),
-            'subjectCount' => Subject::query()->where('status', 'active')->count(),
-            'examBodies' => ExamBody::query()
-                ->where('status', 'active')
-                ->with(['exams' => fn ($query) => $query->where('status', 'active')->withCount('subjects')])
-                ->orderBy('name')
-                ->get(),
+            'subjectCount' => count($providers->subjectCatalog('jamb')),
+            'examBodies' => $examBodies,
             'completedSessionCount' => $completedSessionCount,
             'responseCount' => (int) ($practiceSummary->response_count ?? 0),
             'correctCount' => (int) ($practiceSummary->correct_count ?? 0),
             'recentPracticeSessions' => $recentPracticeSessions,
             'activePracticeSession' => $activePracticeSession,
         ]);
+    }
+
+    /** @param list<array{name: string, display_name: string, aliases: list<string>, exam_types: list<string>}> $subjects
+     * @param list<string> $examTypes
+     */
+    private function countProviderSubjects(array $subjects, array $examTypes): int
+    {
+        $examTypes = array_map(static fn (string $type): string => strtolower(str_replace(['-', '_', ' '], '', $type)), $examTypes);
+
+        return count(array_filter($subjects, static function (array $subject) use ($examTypes): bool {
+            foreach ($subject['exam_types'] ?? [] as $subjectExamType) {
+                if (is_string($subjectExamType)
+                    && in_array(strtolower(str_replace(['-', '_', ' '], '', $subjectExamType)), $examTypes, true)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
     }
 
     public function section(Request $request, string $section): View|RedirectResponse

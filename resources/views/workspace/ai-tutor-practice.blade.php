@@ -14,10 +14,10 @@
             @foreach ($practice['questions'] as $index => $question)
                 <article class="panel practice-question-card">
                     <div class="practice-question-heading"><span>Question {{ $index + 1 }}</span><span>AI practice</span></div>
-                    <div class="admin-question-stem">{{ $question['question'] }}</div>
+                    <div class="admin-question-stem ai-tutor-practice-copy">{!! \Illuminate\Support\Str::markdown($question['question'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                     <div class="practice-options">
                         @foreach ($question['options'] as $key => $option)
-                            <label class="practice-option"><input type="radio" name="answers[{{ $index }}]" value="{{ $key }}" @checked(old("answers.{$index}") === $key)><span class="practice-option-key">{{ $key }}</span><span>{{ $option }}</span></label>
+                            <label class="practice-option"><input type="radio" name="answers[{{ $index }}]" value="{{ $key }}" @checked(old("answers.{$index}") === $key)><span class="practice-option-key">{{ $key }}</span><span class="ai-tutor-practice-option">{{ $option }}</span></label>
                         @endforeach
                     </div>
                 </article>
@@ -31,14 +31,14 @@
                 @php($selected = $practice['answers'][$index] ?? null)
                 <article class="panel practice-question-card">
                     <div class="practice-question-heading"><span>Question {{ $index + 1 }}</span><span>Correct answer: {{ $question['answer'] }}</span></div>
-                    <div class="admin-question-stem">{{ $question['question'] }}</div>
+                    <div class="admin-question-stem ai-tutor-practice-copy">{!! \Illuminate\Support\Str::markdown($question['question'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                     <div class="practice-options">
                         @foreach ($question['options'] as $key => $option)
-                            <div class="practice-option {{ $key === $question['answer'] ? 'is-answer' : '' }} {{ $selected === $key && $key !== $question['answer'] ? 'is-incorrect' : '' }}"><span class="practice-option-key">{{ $key }}</span><span>{{ $option }}</span>@if($key === $question['answer'])<strong>Correct answer</strong>@endif</div>
+                            <div class="practice-option {{ $key === $question['answer'] ? 'is-answer' : '' }} {{ $selected === $key && $key !== $question['answer'] ? 'is-incorrect' : '' }}"><span class="practice-option-key">{{ $key }}</span><span class="ai-tutor-practice-option">{{ $option }}</span>@if($key === $question['answer'])<strong>Correct answer</strong>@endif</div>
                         @endforeach
                     </div>
                     @if (!$selected)<p class="practice-unanswered">Not answered</p>@endif
-                    <div class="practice-explanation"><strong>Explanation</strong><div>{{ $question['explanation'] }}</div></div>
+                    <div class="practice-explanation"><strong>Explanation</strong><div class="ai-tutor-practice-copy">{!! \Illuminate\Support\Str::markdown($question['explanation'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div></div>
                 </article>
             @endforeach
         </div>

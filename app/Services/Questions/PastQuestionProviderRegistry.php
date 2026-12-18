@@ -92,20 +92,44 @@ final class PastQuestionProviderRegistry
     }
 
     /** @return list<array{name: string, display_name: string, aliases: list<string>, exam_types: list<string>}> */
-    public function subjectCatalog(): array
+    public function subjectCatalog(?string $examType = null): array
     {
-        foreach ($this->enabledKeys() as $key) {
+        $provider = $this->providerKeyForExamType($examType);
+        $keys = $provider === null ? $this->enabledKeys() : [$provider];
+        $catalog = [];
+
+        foreach ($keys as $key) {
             try {
                 $provider = $this->get($key);
                 if ($provider instanceof SubjectCatalogProvider) {
-                    return $provider->subjectCatalog();
+                    $catalog = array_merge($catalog, $provider->subjectCatalog());
                 }
             } catch (PastQuestionProviderException) {
                 continue;
             }
         }
 
-        return config('past_questions.subject_catalog_fallback', []);
+        if ($catalog === []) {
+            return config('past_questions.subject_catalog_fallback', []);
+        }
+
+        $unique = [];
+        foreach ($catalog as $subject) {
+            $name = (string) ($subject['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+
+            if (! isset($unique[$name])) {
+                $unique[$name] = $subject;
+                continue;
+            }
+
+            $unique[$name]['aliases'] = array_values(array_unique(array_merge($unique[$name]['aliases'] ?? [], $subject['aliases'] ?? [])));
+            $unique[$name]['exam_types'] = array_values(array_unique(array_merge($unique[$name]['exam_types'] ?? [], $subject['exam_types'] ?? [])));
+        }
+
+        return array_values($unique);
     }
 
     public function default(): PastQuestionProvider
@@ -124,7 +148,7 @@ final class PastQuestionProviderRegistry
         $results = [];
         $errors = [];
 
-        foreach ($this->enabledKeys() as $key) {
+        foreach ($this->providerKeysForExam($criteria) as $key) {
             try {
                 $results[$key] = $this->get($key)->search($criteria, $cursors[$key] ?? null);
             } catch (PastQuestionProviderException $exception) {
@@ -141,7 +165,7 @@ final class PastQuestionProviderRegistry
         $results = [];
         $errors = [];
 
-        foreach ($this->enabledKeys() as $key) {
+        foreach ($this->providerKeysForExam($criteria) as $key) {
             $cached = $this->searchCache->get($key, $criteria);
             if ($cached !== null) {
                 $results[$key] = $cached;
@@ -212,6 +236,27 @@ final class PastQuestionProviderRegistry
         }
 
         return new MultiProviderFetchResult($results, $errors);
+    }
+
+    /** @return list<string> */
+    private function providerKeysForExam(QuestionSearchCriteria $criteria): array
+    {
+        $provider = $this->providerKeyForExamType($criteria->examType);
+
+        if ($provider === null) {
+            return [];
+        }
+
+        return in_array($provider, $this->enabledKeys(), true) ? [$provider] : [];
+    }
+
+    private function providerKeyForExamType(?string $examType): ?string
+    {
+        return match (strtolower(str_replace(['-', '_', ' '], '', (string) $examType))) {
+            'jamb', 'utme' => 'aloc',
+            'waec', 'wassce', 'neco' => 'sdashapi',
+            default => null,
+        };
     }
 
     /** @return list<string> */

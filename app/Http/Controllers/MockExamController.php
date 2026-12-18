@@ -25,10 +25,14 @@ final class MockExamController
         $canStartMockExam = $entitlements->allows($request->user(), 'mock_exams');
         $blueprints = \App\Models\MockExamBlueprint::query()->with('sections.examSubject.subject')
             ->where('status', 'published')->orderBy('name')->limit(20)->get();
-        $subjects = $providers->subjectCatalog();
-        $selectedSubject = filled(old('subject')) ? $this->normalizeSubject((string) old('subject')) : '';
+        $requestedExamType = strtolower((string) old('exam_type', $request->query('exam_type', '')));
+        $selectedExamType = in_array($requestedExamType, ['jamb', 'waec', 'neco', 'post_utme', 'state'], true)
+            ? $requestedExamType
+            : '';
+        $subjects = $providers->subjectCatalog($selectedExamType !== '' ? $selectedExamType : null);
+        $selectedSubject = Str::lower(trim((string) old('subject', $request->query('subject', ''))));
 
-        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam', 'blueprints', 'subjects', 'selectedSubject'));
+        return view('mock-exams.index', compact('activeSourceCount', 'canStartMockExam', 'blueprints', 'subjects', 'selectedSubject', 'selectedExamType'));
     }
 
     public function start(Request $request, PastQuestionProviderRegistry $providers, EntitlementService $entitlements): RedirectResponse

@@ -23,10 +23,6 @@ final class ExamSubjectCatalogueSeeder extends Seeder
             'NECO' => [
                 'SSCE' => ['English Language', 'Mathematics', 'Biology', 'Chemistry', 'Physics', 'Agricultural Science', 'Further Mathematics', 'Geography', 'Technical Drawing', 'Government', 'Civic Education', 'Christian Religious Studies', 'Islamic Studies', 'Literature-in-English', 'Commerce', 'Economics', 'Financial Accounting', 'Computer Studies', 'Data Processing', 'Home Economics', 'Food and Nutrition', 'French', 'Hausa', 'Igbo', 'Yoruba'],
             ],
-            'NABTEB' => [
-                'NBC' => ['English Language', 'Mathematics', 'Biology', 'Chemistry', 'Physics', 'Economics', 'Commerce', 'Financial Accounting', 'Office Practice', 'Computer Studies', 'Data Processing', 'Catering Craft', 'Fashion Design', 'Salesmanship'],
-                'NTC' => ['English Language', 'Mathematics', 'Biology', 'Chemistry', 'Physics', 'Technical Drawing', 'Basic Electricity', 'Electronics Works', 'Building and Engineering Drawing', 'General Metal Work', 'General Wood Work', 'Plumbing and Pipe Fitting', 'Vehicle Body Building', 'Agricultural Equipment Mechanics', 'Computer Hardware and GSM Repairs'],
-            ],
         ];
 
         foreach ($catalogue as $bodyCode => $exams) {

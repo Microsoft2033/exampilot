@@ -9,7 +9,7 @@
     </div>
 
     <section class="stat-grid" aria-label="Catalogue overview">
-        <article class="stat-card"><span class="stat-icon blue">▣</span><div><span>Subjects listed</span><strong>{{ $subjectCount }}</strong><small>Across the current catalogue</small></div></article>
+        <article class="stat-card"><span class="stat-icon blue">▣</span><div><span>Subjects</span><strong>{{ $subjectCount }}</strong><small>Available in subject catalogue</small></div></article>
         <article class="stat-card"><span class="stat-icon green">⌑</span><div><span>Exams available</span><strong>{{ $examCount }}</strong><small>Choose one to explore subjects</small></div></article>
         <article class="stat-card"><span class="stat-icon purple">◷</span><div><span>Completed practice</span><strong>{{ $completedSessionCount }}</strong><small>{{ $responseCount ? round($correctCount / $responseCount * 100).'% accuracy' : 'No completed answers yet' }}</small></div></article>
     </section>
@@ -50,7 +50,6 @@
                         'JAMB' => 'jamb.png',
                         'WAEC' => 'waec.jpeg',
                         'NECO' => 'neco.jpeg',
-                        'NABTEB' => 'nabteb.jpeg',
                         default => null,
                     })
                     <a class="exam-row" href="{{ route('exams.show', ['examBody' => $examBody->code, 'examCode' => $exam->code]) }}">
@@ -59,7 +58,7 @@
                         @else
                             <span class="exam-emblem" aria-hidden="true">{{ substr($examBody->code, 0, 1) }}</span>
                         @endif
-                        <span class="exam-row-copy"><strong>{{ $examBody->code }} {{ $exam->code }}</strong><small>{{ $exam->subjects_count }} {{ \Illuminate\Support\Str::plural('subject', $exam->subjects_count) }} available</small></span>
+                        <span class="exam-row-copy"><strong>{{ $examBody->code }} {{ $exam->code }}</strong><small>{{ $exam->provider_subjects_count }} {{ \Illuminate\Support\Str::plural('subject', $exam->provider_subjects_count) }} available from {{ in_array(strtoupper($examBody->code), ['JAMB'], true) ? 'ALOC' : (in_array(strtoupper($examBody->code), ['WAEC', 'NECO'], true) ? 'SdashAPI' : 'the question provider') }}</small></span>
                     </a>
                 @endforeach
             @empty

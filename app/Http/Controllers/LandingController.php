@@ -40,14 +40,6 @@ class LandingController
                 'image' => 'neco.jpeg',
                 'exam_code' => 'SSCE',
             ],
-            [
-                'code' => 'NABTEB',
-                'name' => 'NABTEB',
-                'full_name' => 'National Business and Technical Examinations Board',
-                'description' => 'Prepare for business, technical, and vocational examinations.',
-                'image' => 'nabteb.jpeg',
-                'exam_code' => 'NBC',
-            ],
         ])->map(function (array $exam) use ($catalogue): array {
             $body = $catalogue->get($exam['code']);
             $isAvailable = $body?->exams->contains('code', $exam['exam_code']) ?? false;

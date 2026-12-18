@@ -55,6 +55,14 @@ class BillingController
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());
         }
+
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https'
+            || parse_url($url, PHP_URL_HOST) !== 'checkout.paystack.com') {
+            return redirect()->route('billing.entitlements')->withErrors([
+                'payment' => 'Checkout returned an invalid destination. Please try again.',
+            ]);
+        }
+
         return redirect()->away($url);
     }
 

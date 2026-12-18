@@ -145,7 +145,7 @@
                 @else
             <section class="panel ai-tutor-answer" aria-live="polite">
             <div class="ai-tutor-answer-heading"><div><span class="ai-generated-badge">AI tutor</span><h2>Tutor response</h2></div><span class="ai-tutor-model">{{ $message->aiRequest?->provider ?? 'Gemini' }} · {{ $message->aiRequest?->model }}</span></div>
-                <div class="ai-tutor-answer-text">{{ $message->content }}</div>
+                <div class="ai-tutor-answer-text">{!! \Illuminate\Support\Str::markdown($message->content, ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
             @if ($message->was_truncated)
                 <div class="ai-tutor-notice" role="status">This answer reached the response length limit and may be incomplete. You can ask the tutor to continue.</div>
             @endif

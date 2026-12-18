@@ -7,7 +7,7 @@
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="icon" type="image/png" href="{{ asset('images/exampilot-mark.png') }}">
     <title>ExamPilot — Study smarter. Score higher.</title>
-    <meta name="description" content="Prepare for JAMB, WAEC, NECO, and NABTEB with focused practice and clear explanations.">
+    <meta name="description" content="Prepare for JAMB, WAEC, and NECO with focused practice and clear explanations.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="landing-page" data-pwa-user-id="{{ auth()->check() ? auth()->id() : '' }}">
@@ -46,7 +46,6 @@
                     <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/jamb.png') }}" alt=""><span><strong>JAMB UTME</strong><small>University entrance</small></span></div>
                     <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/waec.jpeg') }}" alt=""><span><strong>WAEC SSCE</strong><small>Senior school certificate</small></span></div>
                     <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/neco.jpeg') }}" alt=""><span><strong>NECO SSCE</strong><small>Senior school certificate</small></span></div>
-                    <div class="preview-exam"><img class="preview-exam-icon" src="{{ asset('images/nabteb.jpeg') }}" alt=""><span><strong>NABTEB</strong><small>Technical &amp; business</small></span></div>
                     <div class="preview-foot"><span class="preview-foot-dot"></span> Your learning journey starts here</div>
                 </aside>
             </div>

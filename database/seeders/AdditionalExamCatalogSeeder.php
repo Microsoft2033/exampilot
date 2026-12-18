@@ -22,13 +22,6 @@ class AdditionalExamCatalogSeeder extends Seeder
                     ['code' => 'SSCE', 'name' => 'Senior School Certificate Examination', 'description' => 'General study guidance for NECO senior school candidates.'],
                 ],
             ],
-            [
-                'body' => ['code' => 'NABTEB', 'name' => 'National Business and Technical Examinations Board', 'website_url' => 'https://nabteb.gov.ng'],
-                'exams' => [
-                    ['code' => 'NBC', 'name' => 'National Business Certificate', 'description' => 'General study guidance for NABTEB business candidates.'],
-                    ['code' => 'NTC', 'name' => 'National Technical Certificate', 'description' => 'General study guidance for NABTEB technical candidates.'],
-                ],
-            ],
         ];
 
         foreach ($catalogue as $entry) {

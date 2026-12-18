@@ -8,42 +8,32 @@
             <a class="breadcrumb" href="{{ route('exams.index') }}">Examinations <span aria-hidden="true">/</span> {{ $examBody->code }} <span aria-hidden="true">/</span> {{ $exam->code }}</a>
 
             <h1>{{ $exam->name }}</h1>
-            <p>Choose a subject to search for available practice questions.</p>
+            <p>Choose a subject available from this examination's question provider to practise questions or start a timed mock.</p>
             <p class="independent-note">ExamPilot is an independent study platform and is not affiliated with or endorsed by {{ $examBody->name }}.</p>
         </div>
     </section>
 
     <section class="catalogue-section">
         <div class="shell">
-            <div class="section-heading section-heading-left"><h2>Subjects</h2><p>Choose what you want to prepare for.</p></div>
-            @if ($examSubjects->isEmpty())
-                <div class="empty-state"><h2>No subjects listed yet</h2><p>We’re preparing this catalogue. Please check back soon.</p></div>
+            <div class="section-heading section-heading-left"><h2>Available subjects</h2><p>Choose a subject to continue.</p></div>
+            @if ($practiceExamType === null)
+                <div class="empty-state"><h2>No question provider is connected</h2><p>Subjects for this examination are not currently available from ALOC or SdashAPI.</p></div>
+            @elseif ($providerSubjects === [])
+                <div class="empty-state"><h2>No subjects available</h2><p>The connected provider did not return subjects for this examination.</p></div>
             @else
                 <div class="subject-grid">
-                    @foreach ($examSubjects as $examSubject)
-                        @php($subject = $examSubject->subject)
+                    @foreach ($providerSubjects as $subject)
                         <article class="subject-card">
                             <div class="subject-card-heading">
-                                <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject->name, 0, 1)) }}</span>
-                                <div><h3>{{ $subject->name }}</h3><p>{{ $subject->description }}</p></div>
+                                <span class="subject-mark" aria-hidden="true">{{ strtoupper(substr($subject['display_name'], 0, 1)) }}</span>
+                                <div><h3>{{ $subject['display_name'] }}</h3><p>Available from {{ $practiceExamType === 'jamb' ? 'ALOC' : 'SdashAPI' }}.</p></div>
                             </div>
-                            @php($practiceExamType = match (strtolower($examBody->code)) { 'jamb', 'utme' => 'jamb', 'waec', 'wassce' => 'waec', 'neco' => 'neco', default => null })
-                            <a class="subject-status" href="{{ route('practice.index', array_filter(['exam_type' => $practiceExamType, 'subject' => $subject->name])) }}">Browse available practice</a>
-                            <form method="POST" action="{{ route('practice.sessions.start') }}" class="catalogue-practice-form" aria-label="Start {{ $subject->name }} practice">
-                                @csrf
-                                <input type="hidden" name="exam_subject_id" value="{{ $examSubject->id }}">
-                                <p class="catalogue-practice-title">Build a practice set</p>
-                                <div class="catalogue-practice-fields">
-                                    <label>Question type<select name="question_type"><option value="single_choice">Objective</option>@if(strtoupper($examBody->code) !== 'JAMB')<option value="theory">Theory</option>@endif</select></label>
-                                    <label>Number of questions<select name="question_count">@foreach([5, 10, 20, 40] as $count)<option value="{{ $count }}">{{ $count }}</option>@endforeach</select></label>
-                                </div>
-                                <button class="primary-button" type="submit">Start practice</button>
-                            </form>
+                            <a class="subject-status" href="{{ route('practice.index', ['exam_type' => $practiceExamType, 'subject' => $subject['name']]) }}">Practise questions</a>
+                            <a class="primary-button" href="{{ route('mock-exams.index', ['exam_type' => $practiceExamType, 'subject' => $subject['name']]) }}">Set up a timed mock</a>
                         </article>
                     @endforeach
                 </div>
             @endif
-            <!-- <div class="rights-note"><strong>Question availability depends on connected sources</strong><span>Available subjects and years may vary by examination.</span></div> -->
         </div>
     </section>
 @endsection

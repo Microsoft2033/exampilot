@@ -15,8 +15,8 @@ final class ExternalQuestionSearchController
 {
     public function __invoke(Request $request, PastQuestionProviderRegistry $providers): View
     {
-        $subjects = $providers->subjectCatalog();
         $requestedExamType = is_string($request->input('exam_type')) ? strtolower($request->input('exam_type')) : null;
+        $subjects = $providers->subjectCatalog($requestedExamType);
         $availableSubjects = $this->availableSubjects($subjects, $requestedExamType);
         $subjectInput = $request->input('subject');
         if (is_string($subjectInput) && filled($subjectInput)) {
@@ -27,12 +27,15 @@ final class ExternalQuestionSearchController
             'exam_type' => ['nullable', 'string', 'in:jamb,waec,neco,post_utme,state'],
             'subject' => ['nullable', 'string', 'max:80', Rule::in(array_column($availableSubjects, 'name'))],
             'year' => ['nullable', 'integer', 'between:1990,2030'],
+            'page_cursor' => ['nullable', 'string', 'max:200'],
         ]);
 
         $hasSearch = filled($data['exam_type'] ?? null)
             || filled($data['subject'] ?? null)
             || filled($data['year'] ?? null);
         $results = null;
+        $pageCursor = $data['page_cursor'] ?? null;
+        $pageNumber = is_string($pageCursor) && ctype_digit($pageCursor) ? max(1, (int) $pageCursor) : 1;
 
         if ($hasSearch) {
             $criteria = new QuestionSearchCriteria(
@@ -42,7 +45,14 @@ final class ExternalQuestionSearchController
                 country: 'NG',
                 limit: 20,
             );
-            $results = $providers->searchAllPages($criteria);
+            $cursorKey = match ($criteria->examType) {
+                'jamb' => 'aloc',
+                'waec', 'neco' => 'sdashapi',
+                default => null,
+            };
+            $results = $providers->searchAll($criteria, $cursorKey !== null && $pageCursor !== null
+                ? [$cursorKey => $pageCursor]
+                : []);
 
             $providerQuestionCounts = [];
             foreach ($results->providers as $providerKey => $providerResult) {
@@ -70,6 +80,8 @@ final class ExternalQuestionSearchController
         $questions = [];
         $gradableCount = 0;
         $searchId = null;
+        $nextPageCursor = null;
+        $previousPageCursor = $pageNumber > 1 ? (string) ($pageNumber - 1) : null;
 
         if ($results !== null) {
             $searchId = (string) Str::uuid();
@@ -80,6 +92,9 @@ final class ExternalQuestionSearchController
             );
 
             foreach ($results->providers as $result) {
+                if ($result->hasMore && is_string($result->nextCursor)) {
+                    $nextPageCursor = $result->nextCursor;
+                }
                 foreach ($result->questions as $question) {
                     if ($question->correctOption !== null && array_key_exists($question->correctOption, $question->options)) {
                         $gradableCount++;
@@ -119,6 +134,9 @@ final class ExternalQuestionSearchController
             'year' => $data['year'] ?? '',
             'hasSearch' => $hasSearch,
             'searchId' => $searchId,
+            'pageNumber' => $pageNumber,
+            'nextPageCursor' => $nextPageCursor,
+            'previousPageCursor' => $previousPageCursor,
             'questions' => $questions,
             'gradableCount' => $gradableCount,
             'hasSearchIssues' => $hasSearch && (count($errors) > 0 || $activeSourceCount === 0),

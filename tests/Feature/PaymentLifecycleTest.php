@@ -8,9 +8,12 @@ use App\Models\ProductEntitlement;
 use App\Models\ProductPrice;
 use App\Models\User;
 use App\Models\UserEntitlement;
+use App\Http\Controllers\BillingController;
 use App\Services\Billing\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PaymentLifecycleTest extends TestCase
@@ -40,6 +43,33 @@ class PaymentLifecycleTest extends TestCase
         Http::assertSent(fn ($request) => $request->url() === 'https://api.paystack.co/transaction/initialize'
             && $request['amount'] === '150000' && $request['currency'] === 'NGN'
             && $request['email'] === 'checkout@example.test' && $request->hasHeader('Authorization', 'Bearer sk_test_exampilot'));
+    }
+
+    public function test_checkout_rejects_redirect_urls_outside_the_paystack_allowlist(): void
+    {
+        $user = $this->user('redirect-check@example.test');
+        $price = $this->productAndPrice();
+        $idempotencyKey = (string) Str::uuid();
+        Http::fake(['https://api.paystack.co/transaction/initialize' => fn ($request) => Http::response([
+            'status' => true,
+            'data' => ['authorization_url' => 'https://checkout.paystack.com/session-code', 'reference' => $request['reference']],
+        ])]);
+        $payments = app(PaymentService::class);
+        $payments->checkout($user, $price, $idempotencyKey);
+        $payment = Payment::query()->firstOrFail();
+        $payment->forceFill(['metadata' => [
+            'order_item_id' => $payment->metadata['order_item_id'],
+            'authorization_url' => 'https://attacker.example/phishing',
+        ]])->save();
+        $request = Request::create('/billing/checkout', 'POST', [
+            'price_id' => $price->id,
+            'idempotency_key' => $idempotencyKey,
+        ]);
+        $request->setUserResolver(static fn (): User => $user);
+
+        $response = app(BillingController::class)->checkout($request, $payments);
+
+        $this->assertSame(route('billing.entitlements'), $response->getTargetUrl());
     }
 
     public function test_server_verified_payment_grants_snapshotted_access_once(): void

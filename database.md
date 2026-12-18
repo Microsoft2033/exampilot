@@ -10,7 +10,7 @@
 
 ## 1. Purpose and scope
 
-This document defines the proposed relational database for ExamPilot, a platform for WAEC, NECO, JAMB, NABTEB, and other Nigerian examinations. It supports:
+This document defines the proposed relational database for ExamPilot, a platform for WAEC, NECO, JAMB, and other Nigerian examinations. It supports:
 
 - A searchable, rights-aware past-question bank, with coverage goals reaching back to 1995 where content is available and lawfully usable.
 - Multiple-choice and theory questions, answer options, verified answer keys, explanations, topic tags, and source records.
@@ -215,7 +215,7 @@ Validate in application code that the membership belongs to the same school as t
 
 ### 5.1 `exam_bodies`
 
-Examples: WAEC, NECO, JAMB, NABTEB. These are catalogue labels, not endorsements or claims of affiliation.
+Examples: WAEC, NECO, JAMB. These are catalogue labels, not endorsements or claims of affiliation.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -229,7 +229,7 @@ Examples: WAEC, NECO, JAMB, NABTEB. These are catalogue labels, not endorsements
 
 ### 5.2 `exams`
 
-Represents an examination/programme, such as WASSCE, SSCE, UTME, or a NABTEB exam.
+Represents an examination/programme, such as WASSCE, SSCE, or UTME.
 
 | Column | Type | Notes |
 |---|---|---|

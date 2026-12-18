@@ -77,11 +77,11 @@
                     @if($question->examYear)<span>{{ $question->examYear->year }}</span>@endif
                     <span>{{ $question->question_type === 'theory' ? 'Theory' : 'Objective' }}</span>
                 </div>
-                <p>{!! nl2br(e(strip_tags($question->currentVersion->stem))) !!}</p>
+                <p class="practice-question-copy">{{ strip_tags($question->currentVersion->stem) }}</p>
                 @if($question->currentVersion->options->isNotEmpty())
                     <ol class="external-question-options" type="A">
                         @foreach($question->currentVersion->options->sortBy('sort_order') as $option)
-                            <li>{!! nl2br(e(strip_tags($option->option_text))) !!}</li>
+                            <li class="practice-question-copy">{{ strip_tags($option->option_text) }}</li>
                         @endforeach
                     </ol>
                 @endif

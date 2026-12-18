@@ -14,9 +14,9 @@
             <form method="POST" action="{{ route('mock-exams.attempts.start') }}" class="admin-form">
                 @csrf
                 <div class="admin-form-row" data-subject-picker>
-                    <label>Examination<select name="exam_type" data-subject-exam required><option value="">Choose an examination</option>@foreach(['jamb' => 'JAMB / UTME', 'waec' => 'WAEC / WASSCE', 'neco' => 'NECO', 'post_utme' => 'Post-UTME', 'state' => 'State examination'] as $value => $label)<option value="{{ $value }}" @selected(old('exam_type') === $value)>{{ $label }}</option>@endforeach</select></label>
+                    <label>Examination<select name="exam_type" data-subject-exam required><option value="">Choose an examination</option>@foreach(['jamb' => 'JAMB / UTME', 'waec' => 'WAEC / WASSCE', 'neco' => 'NECO', 'post_utme' => 'Post-UTME', 'state' => 'State examination'] as $value => $label)<option value="{{ $value }}" @selected($selectedExamType === $value)>{{ $label }}</option>@endforeach</select></label>
                     <div class="subject-picker">
-                        <label>Search subjects<input type="search" data-subject-search placeholder="Type to find a subject" value="{{ $selectedSubject ? collect($subjects)->firstWhere('name', $selectedSubject)['display_name'] ?? '' : '' }}" autocomplete="off"></label>
+                        <!-- <label>Search subjects<input type="search" data-subject-search placeholder="Type to find a subject" value="{{ $selectedSubject ? collect($subjects)->firstWhere('name', $selectedSubject)['display_name'] ?? '' : '' }}" autocomplete="off"></label> -->
                         <label>Subject<select name="subject" data-subject-select required><option value="">Choose a subject</option>@foreach($subjects as $subjectOption)<option value="{{ $subjectOption['name'] }}" data-exam-types="{{ implode(',', $subjectOption['exam_types']) }}" data-search="{{ implode(' ', array_merge([$subjectOption['display_name'], $subjectOption['name']], $subjectOption['aliases'])) }}" @selected($selectedSubject === $subjectOption['name'])>{{ $subjectOption['display_name'] }}</option>@endforeach</select></label>
                         <small class="subject-search-empty" data-subject-empty hidden>No subjects match this search.</small>
                     </div>

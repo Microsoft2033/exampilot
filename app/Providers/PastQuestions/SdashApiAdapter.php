@@ -3,19 +3,75 @@
 namespace App\Providers\PastQuestions;
 
 use App\Contracts\PastQuestionProvider;
+use App\Contracts\SubjectCatalogProvider;
 use App\DataTransferObjects\ExternalQuestion;
 use App\DataTransferObjects\ProviderFetchResult;
 use App\DataTransferObjects\QuestionSearchCriteria;
 use App\Exceptions\PastQuestionProviderException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
-final class SdashApiAdapter implements PastQuestionProvider
+final class SdashApiAdapter implements PastQuestionProvider, SubjectCatalogProvider
 {
     public function key(): string
     {
         return 'sdashapi';
+    }
+
+    public function subjectCatalog(): array
+    {
+        $provider = config('past_questions.providers.sdashapi');
+        $fallback = config('past_questions.subject_catalog_fallback', []);
+        if (! ($provider['enabled'] ?? false) || ! ($provider['rights_approved'] ?? false) || blank($provider['api_key'] ?? null)) {
+            return $fallback;
+        }
+
+        $cacheKey = 'sdashapi-subject-catalog:'.sha1((string) ($provider['base_url'] ?? ''));
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        try {
+            $response = Http::baseUrl(rtrim($provider['base_url'], '/'))
+                ->acceptJson()
+                ->withHeader('AccessToken', $provider['api_key'])
+                ->connectTimeout(config('past_questions.connect_timeout'))
+                ->timeout(config('past_questions.timeout'))
+                ->get('/v1/subjects');
+        } catch (ConnectionException) {
+            return $fallback;
+        }
+
+        $items = $response->successful() ? $response->json('data') : null;
+        if (! is_array($items)) {
+            return $fallback;
+        }
+
+        $subjects = [];
+        foreach ($items as $item) {
+            if (! is_array($item) || ! is_string($item['slug'] ?? null) || ! is_string($item['name'] ?? null)) {
+                continue;
+            }
+
+            $subjects[] = [
+                'name' => Str::lower(trim($item['slug'])),
+                'display_name' => trim($item['name']),
+                'aliases' => [],
+                'exam_types' => ['waec', 'neco'],
+            ];
+        }
+
+        if ($subjects === []) {
+            return $fallback;
+        }
+
+        usort($subjects, static fn (array $left, array $right): int => strcasecmp($left['display_name'], $right['display_name']));
+        Cache::put($cacheKey, $subjects, now()->addHours(12));
+
+        return $subjects;
     }
 
     public function search(QuestionSearchCriteria $criteria, ?string $cursor = null): ProviderFetchResult
@@ -29,8 +85,13 @@ final class SdashApiAdapter implements PastQuestionProvider
             throw new PastQuestionProviderException('SdashAPI question usage rights have not been approved.', 'rights_not_confirmed');
         }
 
+        $page = 1;
         if ($cursor !== null) {
-            throw new PastQuestionProviderException('SdashAPI does not support cursor pagination.', 'not_supported');
+            if (! ctype_digit($cursor) || (int) $cursor < 1) {
+                throw new PastQuestionProviderException('SdashAPI received an invalid page cursor.', 'invalid_cursor');
+            }
+
+            $page = (int) $cursor;
         }
 
         if ($criteria->country !== null && ! in_array(Str::upper($criteria->country), ['NG'], true)) {
@@ -45,9 +106,10 @@ final class SdashApiAdapter implements PastQuestionProvider
                 ->timeout(config('past_questions.timeout'))
                 ->get('/v1/q', array_filter([
                     'type' => $this->examType($criteria->examType),
-                    'subject' => $criteria->subject,
+                    'subject' => $this->subjectSlug($criteria->subject),
                     'year' => $criteria->year,
                     'limit' => $criteria->limit,
+                    'page' => $page,
                 ], static fn (mixed $value): bool => $value !== null && $value !== ''));
         } catch (ConnectionException $exception) {
             throw new PastQuestionProviderException('SdashAPI could not be reached. Please try again later.', 'unavailable', null, $exception);
@@ -126,9 +188,13 @@ final class SdashApiAdapter implements PastQuestionProvider
             );
         }
 
+        $pagination = is_array($payload['pagination'] ?? null) ? $payload['pagination'] : [];
+        $hasMore = (bool) ($pagination['has_more'] ?? false);
+
         return new ProviderFetchResult(
             questions: $questions,
-            hasMore: false,
+            nextCursor: $hasMore ? (string) ($page + 1) : null,
+            hasMore: $hasMore,
             creditsUsed: 1,
         );
     }
@@ -146,6 +212,24 @@ final class SdashApiAdapter implements PastQuestionProvider
             'neco' => 'neco',
             'university' => 'university',
             default => Str::lower($examType),
+        };
+    }
+
+    private function subjectSlug(?string $subject): ?string
+    {
+        if ($subject === null) {
+            return null;
+        }
+
+        return match (Str::lower(str_replace(['_', ' '], '-', $subject))) {
+            'agricultural-science' => 'agriculture',
+            'christian-religious-studies' => 'crk',
+            'islamic-religious-studies' => 'irk',
+            'civic-education' => 'civiledu',
+            'computer-studies' => 'computer',
+            'english-language' => 'english',
+            'literature-in-english' => 'englishlit',
+            default => Str::lower($subject),
         };
     }
 
