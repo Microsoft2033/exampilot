@@ -17,6 +17,18 @@ final class PaystackGateway
         return $this->request('get', '/transaction/verify/'.rawurlencode($reference));
     }
 
+    public function refund(string $reference, ?int $amountMinor = null, ?string $reason = null): array
+    {
+        $payload = ['transaction' => $reference];
+        if ($amountMinor !== null) {
+            $payload['amount'] = $amountMinor;
+        }
+        if (is_string($reason) && trim($reason) !== '') {
+            $payload['reason'] = trim($reason);
+        }
+        return $this->request('post', '/refund', $payload);
+    }
+
     public function hasValidSignature(string $rawPayload, ?string $signature): bool
     {
         $secret = (string) config('services.paystack.secret_key');

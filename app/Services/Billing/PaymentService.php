@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\UserEntitlement;
 use App\Services\Ai\AiCreditLedgerService;
+use App\Support\AccountActivity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -194,7 +195,47 @@ final class PaymentService
             'payload_hash' => hash('sha256', $rawPayload), 'received_at' => now(),
         ]);
         if ($event->processing_status === 'processed' || $event->processing_status === 'ignored') return true;
-        if ($eventType !== 'charge.success' || ! is_string($reference)) {
+        if (! is_string($reference)) {
+            $event->forceFill(['processing_status' => 'ignored', 'processed_at' => now()])->save();
+            return true;
+        }
+
+        if ($eventType === 'refund.processed' || $eventType === 'refund.failed') {
+            $payment = Payment::query()->where('gateway', 'paystack')->where('gateway_reference', $reference)->first();
+            if ($payment === null) {
+                $event->forceFill(['processing_status' => 'ignored', 'processed_at' => now()])->save();
+                return true;
+            }
+            if ($eventType === 'refund.processed') {
+                if ($payment->refund_status !== 'successful') {
+                    $payment->forceFill(['refund_status' => 'successful', 'refunded_at' => $payment->refunded_at ?? now()])->save();
+                }
+            } else {
+                $payment->forceFill(['refund_status' => 'failed'])->save();
+            }
+            $event->forceFill(['processing_status' => 'processed', 'processed_at' => now()])->save();
+            return true;
+        }
+
+        if (str_starts_with($eventType, 'charge.dispute.')) {
+            $payment = Payment::query()->where('gateway', 'paystack')->where('gateway_reference', $reference)->first();
+            if ($payment === null) {
+                $event->forceFill(['processing_status' => 'ignored', 'processed_at' => now()])->save();
+                return true;
+            }
+            if ($eventType === 'charge.dispute.create' || $eventType === 'charge.dispute.remind') {
+                $this->markDisputed($payment, (string) ($payload['data']['reason'] ?? $eventType));
+            } elseif ($eventType === 'charge.dispute.resolve') {
+                $resolution = strtolower((string) ($payload['data']['resolution'] ?? ''));
+                if ($resolution !== 'merchant-accepted' && $resolution !== 'resolved') {
+                    // keep suspended; no auto-restore
+                }
+            }
+            $event->forceFill(['processing_status' => 'processed', 'processed_at' => now()])->save();
+            return true;
+        }
+
+        if ($eventType !== 'charge.success') {
             $event->forceFill(['processing_status' => 'ignored', 'processed_at' => now()])->save();
             return true;
         }
@@ -225,6 +266,130 @@ final class PaymentService
             }
         }
         return $verified;
+    }
+
+    public function refund(Payment $payment, ?int $amountMinor, string $reason, User $actor, ?AccountActivity $activity = null): bool
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new \InvalidArgumentException('A refund reason is required.');
+        }
+        $payment->loadMissing(['order.items.product', 'order.items.price', 'order.user']);
+
+        if ($payment->gateway !== 'paystack' || $payment->status !== 'successful') {
+            throw new \RuntimeException('Only successful Paystack payments can be refunded.');
+        }
+        if ($payment->refund_status === 'successful' || $payment->refund_status === 'pending') {
+            return $payment->refund_status === 'successful';
+        }
+
+        $fullRefund = $amountMinor === null;
+        $amountToRefund = $fullRefund ? $this->minorUnits((string) $payment->amount) : (int) $amountMinor;
+        $payment->forceFill(['refund_status' => 'pending', 'refund_reason' => $reason])->save();
+
+        try {
+            $data = $this->gateway->refund($payment->gateway_reference, $amountToRefund, $reason);
+        } catch (\Throwable $exception) {
+            $payment->forceFill(['refund_status' => 'failed'])->save();
+            \Illuminate\Support\Facades\Log::warning('Paystack refund request failed.', ['payment_id' => $payment->id, 'exception' => $exception::class]);
+            throw $exception;
+        }
+
+        $refundReference = (string) ($data['reference'] ?? $data['id'] ?? '');
+        $status = strtolower((string) ($data['status'] ?? 'pending'));
+        $isProcessed = in_array($status, ['processed', 'success', 'successful'], true);
+
+        DB::transaction(function () use ($payment, $amountToRefund, $reason, $refundReference, $isProcessed, $fullRefund, $actor, $activity): void {
+            $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->with(['order.items.product', 'order.items.price'])->firstOrFail();
+            $locked->forceFill([
+                'refund_status' => $isProcessed ? 'successful' : 'pending',
+                'refunded_amount' => ($locked->refunded_amount ?? 0) + ($amountToRefund / 100),
+                'refunded_at' => $isProcessed ? now() : $locked->refunded_at,
+                'refund_reference' => $refundReference !== '' ? $refundReference : $locked->refund_reference,
+                'refund_reason' => $reason,
+            ])->save();
+
+            if (! $isProcessed) {
+                return;
+            }
+
+            // Revoke entitlements granted by this payment.
+            foreach ($locked->order->items as $item) {
+                foreach (($item->entitlements_snapshot ?? []) as $key => $value) {
+                    if ($key === 'ai.credits') {
+                        $credits = is_array($value) ? ($value['credits'] ?? null) : null;
+                        $total = is_int($credits) ? $credits * (int) $item->quantity : 0;
+                        if ($total > 0) {
+                            $this->aiCredits->adjust(
+                                $locked->order->user,
+                                -$total,
+                                'refund-order-item-'.$item->id,
+                                'Refund for payment '.$locked->gateway_reference,
+                                $actor,
+                            );
+                        }
+                        continue;
+                    }
+                    \App\Models\UserEntitlement::query()
+                        ->where('user_id', $locked->user_id)
+                        ->where('entitlement_key', $key)
+                        ->where('source_type', $item->product->product_type === 'subscription' ? 'subscription' : 'order')
+                        ->where('source_id', $item->product->product_type === 'subscription'
+                            ? (string) (\App\Models\Subscription::query()->where('order_item_id', $item->id)->value('id'))
+                            : (string) $locked->order_id)
+                        ->update(['status' => 'revoked', 'ends_at' => now()]);
+                }
+                if ($item->product->product_type === 'subscription') {
+                    \App\Models\Subscription::query()->where('order_item_id', $item->id)->update(['status' => 'cancelled', 'ends_at' => now()]);
+                }
+            }
+
+            if ($fullRefund) {
+                $locked->forceFill(['status' => 'refunded'])->save();
+                $locked->order->forceFill(['status' => 'refunded'])->save();
+            }
+
+            if ($activity !== null) {
+                $activity->audit(
+                    request(),
+                    'billing.payment_refunded',
+                    $actor,
+                    Payment::class,
+                    $locked->id,
+                    ['refund_reference' => $refundReference, 'amount_minor' => $amountToRefund, 'reason' => $reason, 'full' => $fullRefund],
+                );
+            }
+        });
+
+        return $isProcessed;
+    }
+
+    public function markDisputed(Payment $payment, string $reason, ?AccountActivity $activity = null, ?User $actor = null): void
+    {
+        $payment->loadMissing(['order.user']);
+        $payment->forceFill([
+            'dispute_status' => 'open',
+            'disputed_at' => now(),
+            'dispute_reason' => trim($reason),
+        ])->save();
+        $payment->order?->forceFill(['status' => 'disputed'])->save();
+
+        // Suspend access granted by this payment.
+        \App\Models\UserEntitlement::query()
+            ->where('user_id', $payment->user_id)
+            ->where('source_id', (string) $payment->order_id)
+            ->update(['status' => 'suspended', 'ends_at' => now()]);
+
+        if ($activity !== null && $actor !== null) {
+            $activity->audit(
+                request(),
+                'billing.payment_disputed',
+                $actor,
+                Payment::class,
+                $payment->id,
+                ['reason' => trim($reason)],
+            );
+        }
     }
 
     private function priceIsAvailable(ProductPrice $price): bool
